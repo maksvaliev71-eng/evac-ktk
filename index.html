@@ -306,59 +306,116 @@ select.fld-sm{width:auto;min-width:140px}
 .grp-h:hover{background:var(--brand-tint)}.grp-ar{width:12px;color:var(--muted)}.grp-d{font-weight:600;min-width:84px}.grp-s{color:var(--muted);font-size:12.5px}
 .grp-det{padding:4px 12px 10px 34px;border-top:1px solid var(--border);font-size:12.5px}.grp-line{padding:2px 0}
 .rs-m{border-top:1px solid var(--border);padding:8px 0}.rs-m summary{cursor:pointer;font-size:13.5px}
-/* ===== РЕДИЗАЙН: левое меню, тёмная шапка, KPI-карточки, цветные ячейки ===== */
-:root{ --rd-nav:#0B2239; --rd-nav2:#12304F; --rd-acc:#2FA6D8; --rd-w:236px; --rd-top:60px; }
+/* ===== РЕДИЗАЙН v2: светлое левое меню, синяя шапка, заголовок листа, KPI-карточки, цветные группы ===== */
+:root{ --rd-w:224px; --rd-top:58px; --rd-blue:#2563EB; }
+.rd-title{ display:flex; align-items:flex-start; gap:12px; margin:2px 0 14px; }
+.rd-title .rt-ic{ width:34px; height:34px; color:#2563EB; flex:0 0 34px; margin-top:2px; }
+.rd-title .rt-ic svg{ width:34px; height:34px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.rd-title h1{ margin:0; font-size:26px; line-height:1.15; font-weight:800; letter-spacing:-.025em; color:#0F2A47; }
+.rd-title p{ margin:3px 0 0; font-size:13.5px; color:#5B6E82; }
+.rd-kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:18px; }
+.rd-kpis .kpi{ background:#fff; border:1px solid #E1E8F0; border-top:3px solid var(--kc,#2563EB); border-radius:14px; padding:13px 16px 12px; box-shadow:0 1px 2px rgba(15,42,71,.04), 0 6px 18px rgba(15,42,71,.05); }
+.rd-kpis .kpi::before{ display:none; }
+.rd-kpis .kpi-label{ display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:500; color:#41566B; margin-bottom:6px; }
+.rd-kpis .kpi-label svg{ width:15px; height:15px; fill:none; stroke:var(--kc,#2563EB); stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+.rd-kpis .kpi-value{ font-size:29px; font-weight:800; letter-spacing:-.03em; color:#0F2A47; }
+.rd-kpis .kpi-value small{ font-size:13px; font-weight:700; color:#8497AA; margin-left:4px; letter-spacing:0; }
+.rd-kpis .kpi-hint{ font-size:11.5px; color:#667A8E; margin-top:4px; }
+.rd-kpis .kpi.c1{ --kc:#2563EB; } .rd-kpis .kpi.c2{ --kc:#16A361; } .rd-kpis .kpi.c3{ --kc:#F59E0B; } .rd-kpis .kpi.c4{ --kc:#8B5CF6; } .rd-kpis .kpi.c5{ --kc:#E5484D; }
+.rd-kpis .kpi.bad .kpi-value{ color:#C8393D; } .rd-kpis .kpi.ok .kpi-value{ color:#14804F; }
+.panel{ background:#fff; border:1px solid #E1E8F0; border-radius:14px; box-shadow:0 1px 2px rgba(15,42,71,.04), 0 6px 18px rgba(15,42,71,.05); }
+.panel-title{ display:flex; align-items:center; gap:10px; font-size:15.5px; font-weight:700; color:#0F2A47; }
+.panel-title .pi{ width:30px; height:30px; flex:0 0 30px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800; color:#2563EB; background:#E8F0FE; }
+.panel-title .pi.g{ color:#14804F; background:#E3F6EC; } .panel-title .pi.o{ color:#B76A06; background:#FEF1DA; } .panel-title .pi.p{ color:#6D43C4; background:#EEE8FB; } .panel-title .pi.r{ color:#C8393D; background:#FDE8E8; }
+table thead th{ background:#F3F6FA; color:#3F5468; font-size:11.5px; font-weight:700; border-bottom:1px solid #DDE5EE; text-align:center; }
+table thead th:first-child{ text-align:left; }
+table thead th.rd-g-vn, th.grp-imp{ background:#E3F6EC; color:#14804F; } th.rd-g-ex, th.grp-ext{ background:#FEF1DA; color:#B76A06; } th.rd-g-expl, th.rd-g-dom{ background:#EEE8FB; color:#6D43C4; }
+th.grp{ text-align:center; border-bottom:1px solid #fff; letter-spacing:0; }
+td{ border-bottom:1px solid #EEF2F7; }
+tbody tr:hover td{ background:#FAFCFE; }
+tr.total-row td{ background:#F3F6FA; border-top:1px solid #DDE5EE; }
+.rd-pill{ display:inline-block; min-width:44px; padding:3px 10px; border-radius:8px; background:#EEF2F7; color:#2A4057; font-weight:700; font-variant-numeric:tabular-nums; text-align:center; }
+.rd-pill.b{ background:#E8F0FE; color:#1D4FC2; }
+.rd-pct{ display:inline-block; min-width:50px; padding:3px 9px; border-radius:8px; font-weight:800; font-size:12.5px; text-align:center; }
+.rd-pct.hi{ background:#DDF5E8; color:#14804F; } .rd-pct.mid{ background:#FEF1DA; color:#B76A06; } .rd-pct.lo{ background:#FDE5E5; color:#C8393D; }
+td.rd-neg .rd-pill, td.rd-neg{ color:#C8393D; }
+td.rd-neg{ background:transparent; font-weight:700; }
+.badge-ok{ background:#DDF5E8 !important; color:#14804F !important; font-weight:800; } .badge-bad{ background:#FDE5E5 !important; color:#C8393D !important; font-weight:800; }
 @media (min-width:1000px){
-  body{ background:linear-gradient(180deg,#E4EBF2,#EEF2F7 420px); }
-  .topbar{ position:fixed; top:0; left:0; right:0; z-index:30; height:var(--rd-top); background:linear-gradient(90deg,#08192B 0%,#0B2239 55%,#0F2E4B 100%); box-shadow:0 2px 10px rgba(5,15,30,.35); padding:0 22px 0 0; }
-  .brand{ width:var(--rd-w); padding:0 18px; height:100%; background:#08192B; border-right:1px solid rgba(255,255,255,.07); gap:10px; }
-  .brand .logo{ height:30px; background:#fff; border-radius:6px; padding:3px 6px; box-sizing:content-box; }
-  .brand-divider{ display:none; }
-  .brand-product{ display:none; }
-  .topbar-actions{ gap:8px; }
-  .tb-btn{ background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.18); color:#D6E6F3; }
-  .month-pill{ background:linear-gradient(180deg,#2FA6D8,#1F86B8); color:#fff; box-shadow:none; }
-  .sync-chip,.user-chip{ color:#B9CCDC; }
-  #userChip b, .user-chip b{ color:#fff; }
-  .tabs{ position:fixed; z-index:20; left:0; top:var(--rd-top); bottom:0; width:var(--rd-w); flex-direction:column; gap:3px; padding:16px 12px; background:linear-gradient(180deg,var(--rd-nav) 0%,#0A1D32 100%); border:0; box-shadow:2px 0 10px rgba(5,15,30,.18); overflow-y:auto; }
-  .tabs::before{ content:"РАЗДЕЛЫ"; font-size:10px; letter-spacing:.14em; color:#6E88A3; font-weight:700; padding:2px 10px 8px; }
-  .tab{ display:flex; align-items:center; gap:11px; padding:11px 12px; margin:0; border:0; border-radius:9px; color:#B7C9DA; font-size:13.5px; font-weight:600; position:relative; }
-  .tab:hover{ background:rgba(255,255,255,.06); color:#fff; }
-  .tab.active{ background:linear-gradient(90deg,rgba(47,166,216,.26),rgba(47,166,216,.08)); color:#fff; border:0; box-shadow:inset 3px 0 0 var(--rd-acc); }
-  .tab .ti{ width:30px; height:30px; flex:0 0 30px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,.07); color:#8FB4D1; }
-  .tab.active .ti{ background:var(--rd-acc); color:#06233A; }
-  .tab .ti svg{ width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-  .yard-strip, .content, #modalRoot ~ .rd-pad{ margin-left:var(--rd-w); }
-  .yard-strip{ margin-top:var(--rd-top); position:relative; height:76px; margin-right:24px; margin-left:calc(var(--rd-w) + 24px); margin-top:calc(var(--rd-top) + 16px); border-radius:14px; border:1px solid #C9D8E6; background:linear-gradient(100deg,#CFE2F1 0%,#E3EEF7 55%,#F1F6FA 100%); box-shadow:0 2px 8px rgba(11,34,57,.10); }
-  .yard-strip .yard-train, .yard-strip .yard-scene{ height:76px; }
-  .yard-title{ position:absolute; right:0; top:0; bottom:0; display:flex; flex-direction:column; justify-content:center; align-items:flex-end; padding:0 22px 0 140px; text-align:right; pointer-events:none; background:linear-gradient(90deg,rgba(233,241,248,0) 0%,rgba(233,241,248,.96) 42%); border-radius:0 14px 14px 0; }
-  .yard-title b{ display:block; font-size:19px; color:#0B2239; letter-spacing:-.02em; font-weight:800; }
-  .yard-title span{ font-size:12px; color:#4B6279; font-weight:600; }
-  .content{ max-width:none; margin:0 0 0 var(--rd-w); padding:18px 24px 64px; }
+  body{ background:#EEF2F7; }
+  .topbar{ position:fixed; top:0; left:0; right:0; z-index:30; height:var(--rd-top); padding:0 22px; background:linear-gradient(90deg,#00487A 0%,#005A8F 45%,#00487A 100%); box-shadow:0 2px 10px rgba(0,40,70,.28); }
+  .brand-product{ display:inline; }
+  .month-pill{ background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.25); box-shadow:none; }
+  .tabs{ position:fixed; z-index:20; left:0; top:var(--rd-top); bottom:0; width:var(--rd-w); flex-direction:column; gap:2px; padding:14px 12px; background:#fff; border:0; border-right:1px solid #E1E8F0; box-shadow:none; overflow-y:auto; }
+  .tabs::before{ display:none; }
+  .tabgrp{ font-size:10.5px; letter-spacing:.12em; color:#8A9BAD; font-weight:700; padding:12px 10px 6px; }
+  .tabgrp:first-child{ padding-top:2px; }
+  .tab{ display:flex; align-items:center; gap:11px; padding:9px 11px; margin:0; border:0; border-radius:9px; color:#2E4258; font-size:14px; font-weight:500; box-shadow:none; position:relative; }
+  .tab:hover{ background:#F1F5F9; color:#0F2A47; }
+  .tab.active{ background:#E4EEFF; color:#1D4FC2; font-weight:700; border:0; box-shadow:inset 3px 0 0 #2563EB; }
+  .tab .ti{ width:20px; height:20px; flex:0 0 20px; display:inline-flex; background:none; color:inherit; }
+  .tab .ti svg{ width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .yard-strip{ position:relative; height:74px; margin:calc(var(--rd-top) + 16px) 24px 0 calc(var(--rd-w) + 24px); border-radius:14px; border:1px solid #DCE5EE; background:linear-gradient(180deg,#E6EDF4,#DDE6EF); box-shadow:none; }
+  .yard-strip .yard-train, .yard-strip .yard-scene{ height:74px; }
+  .yard-title{ display:none; }
+  .content{ max-width:none; margin:0 0 0 var(--rd-w); padding:14px 24px 64px; }
 }
-/* карточки и таблицы */
-.panel{ border-radius:14px; border:1px solid #D3DEE9; box-shadow:0 1px 2px rgba(11,34,57,.05), 0 8px 22px rgba(11,34,57,.06); }
-.panel-title{ display:flex; align-items:center; gap:9px; font-size:15px; }
-.panel-title .pi{ width:26px; height:26px; border-radius:8px; flex:0 0 26px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; color:#fff; background:linear-gradient(135deg,#1F86B8,#0B4F7A); }
-.panel-title .pi.g{ background:linear-gradient(135deg,#2E9E7A,#14684F); } .panel-title .pi.o{ background:linear-gradient(135deg,#E0953A,#B3661A); } .panel-title .pi.p{ background:linear-gradient(135deg,#8E6AB0,#5B3D80); } .panel-title .pi.r{ background:linear-gradient(135deg,#D95C5C,#A03030); }
-table thead th{ background:#EEF3F8; color:#4B6279; border-bottom:2px solid #BFCEDB; text-transform:none; }
-table thead th:first-child{ border-top-left-radius:8px; } table thead th:last-child{ border-top-right-radius:8px; }
-th.grp{ text-align:center; color:#fff; border-bottom:0; letter-spacing:.02em; }
-th.grp-imp{ background:#1F6F9E; } th.grp-ext{ background:#B3661A; }
-tr.total-row td{ background:#E7EFF6; }
-td.num-cell{ font-variant-numeric:tabular-nums; }
-td.rd-neg{ color:#B8393B; font-weight:700; background:#FDF1F1; }
-td.rd-pos{ color:#17694F; font-weight:600; }
-td.rd-zero{ color:#98A7B5; }
-.kpi{ border-radius:14px; border:1px solid #D3DEE9; position:relative; overflow:hidden; }
-.kpi::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--kc,#1F86B8); }
-.kpi-value{ color:#0B2239; }
-.rd-kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:16px; }
-.rd-kpis .kpi{ padding:13px 16px 12px 18px; }
-.rd-kpis .kpi-value{ font-size:25px; }
-.rd-kpis .kpi.bad{ --kc:#C54444; } .rd-kpis .kpi.bad .kpi-value{ color:#B8393B; } .rd-kpis .kpi.ok{ --kc:#2E9E7A; } .rd-kpis .kpi.ok .kpi-value{ color:#17694F; } .rd-kpis .kpi.warn{ --kc:#E0953A; } .rd-kpis .kpi.p{ --kc:#8E6AB0; }
-.expl{ border-radius:10px; }
-@media (max-width:999px){ .yard-title{ display:none; } .tab .ti{ display:none; } }
+@media (max-width:999px){ .tab .ti, .tabgrp{ display:none; } .rd-title h1{ font-size:20px; } }
+/* ===== РЕДИЗАЙН v2: светлое левое меню, синяя шапка, заголовок листа, KPI-карточки, цветные группы ===== */
+:root{ --rd-w:224px; --rd-top:58px; --rd-blue:#2563EB; }
+.rd-title{ display:flex; align-items:flex-start; gap:12px; margin:2px 0 14px; }
+.rd-title .rt-ic{ width:34px; height:34px; color:#2563EB; flex:0 0 34px; margin-top:2px; }
+.rd-title .rt-ic svg{ width:34px; height:34px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.rd-title h1{ margin:0; font-size:26px; line-height:1.15; font-weight:800; letter-spacing:-.025em; color:#0F2A47; }
+.rd-title p{ margin:3px 0 0; font-size:13.5px; color:#5B6E82; }
+.rd-kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); gap:14px; margin-bottom:18px; }
+.rd-kpis .kpi{ background:#fff; border:1px solid #E1E8F0; border-top:3px solid var(--kc,#2563EB); border-radius:14px; padding:13px 16px 12px; box-shadow:0 1px 2px rgba(15,42,71,.04), 0 6px 18px rgba(15,42,71,.05); }
+.rd-kpis .kpi::before{ display:none; }
+.rd-kpis .kpi-label{ display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:500; color:#41566B; margin-bottom:6px; }
+.rd-kpis .kpi-label svg{ width:15px; height:15px; fill:none; stroke:var(--kc,#2563EB); stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+.rd-kpis .kpi-value{ font-size:29px; font-weight:800; letter-spacing:-.03em; color:#0F2A47; }
+.rd-kpis .kpi-value small{ font-size:13px; font-weight:700; color:#8497AA; margin-left:4px; letter-spacing:0; }
+.rd-kpis .kpi-hint{ font-size:11.5px; color:#667A8E; margin-top:4px; }
+.rd-kpis .kpi.c1{ --kc:#2563EB; } .rd-kpis .kpi.c2{ --kc:#16A361; } .rd-kpis .kpi.c3{ --kc:#F59E0B; } .rd-kpis .kpi.c4{ --kc:#8B5CF6; } .rd-kpis .kpi.c5{ --kc:#E5484D; }
+.rd-kpis .kpi.bad .kpi-value{ color:#C8393D; } .rd-kpis .kpi.ok .kpi-value{ color:#14804F; }
+.panel{ overflow-y:hidden; background:#fff; border:1px solid #E1E8F0; border-radius:14px; box-shadow:0 1px 2px rgba(15,42,71,.04), 0 6px 18px rgba(15,42,71,.05); }
+.panel-title{ display:flex; align-items:center; gap:10px; font-size:15.5px; font-weight:700; color:#0F2A47; }
+.panel-title .pi{ width:30px; height:30px; flex:0 0 30px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800; color:#2563EB; background:#E8F0FE; }
+.panel-title .pi.g{ color:#14804F; background:#E3F6EC; } .panel-title .pi.o{ color:#B76A06; background:#FEF1DA; } .panel-title .pi.p{ color:#6D43C4; background:#EEE8FB; } .panel-title .pi.r{ color:#C8393D; background:#FDE8E8; }
+table thead th{ background:#F3F6FA; color:#3F5468; font-size:11.5px; font-weight:700; border-bottom:1px solid #DDE5EE; text-align:center; }
+table thead th:first-child{ text-align:left; }
+table thead th.rd-g-vn, th.grp-imp{ background:#E3F6EC; color:#14804F; } th.rd-g-ex, th.grp-ext{ background:#FEF1DA; color:#B76A06; } th.rd-g-expl, th.rd-g-dom{ background:#EEE8FB; color:#6D43C4; }
+th.grp{ text-align:center; border-bottom:1px solid #fff; letter-spacing:0; }
+td{ border-bottom:1px solid #EEF2F7; }
+tbody tr:hover td{ background:#FAFCFE; }
+tr.total-row td{ background:#F3F6FA; border-top:1px solid #DDE5EE; }
+.rd-pill{ display:inline-block; min-width:44px; padding:3px 10px; border-radius:8px; background:#EEF2F7; color:#2A4057; font-weight:700; font-variant-numeric:tabular-nums; text-align:center; }
+.rd-pill.b{ background:#E8F0FE; color:#1D4FC2; }
+.rd-pct{ display:inline-block; min-width:50px; padding:3px 9px; border-radius:8px; font-weight:800; font-size:12.5px; text-align:center; }
+.rd-pct.hi{ background:#DDF5E8; color:#14804F; } .rd-pct.mid{ background:#FEF1DA; color:#B76A06; } .rd-pct.lo{ background:#FDE5E5; color:#C8393D; }
+td.rd-neg .rd-pill, td.rd-neg{ color:#C8393D; }
+td.rd-neg{ background:transparent; font-weight:700; }
+.badge-ok{ background:#DDF5E8 !important; color:#14804F !important; font-weight:800; } .badge-bad{ background:#FDE5E5 !important; color:#C8393D !important; font-weight:800; }
+@media (min-width:1000px){
+  body{ background:#EEF2F7; }
+  .topbar{ position:fixed; top:0; left:0; right:0; z-index:30; height:var(--rd-top); padding:0 22px; background:linear-gradient(90deg,#00487A 0%,#005A8F 45%,#00487A 100%); box-shadow:0 2px 10px rgba(0,40,70,.28); }
+  .brand-product{ display:inline; }
+  .month-pill{ background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.25); box-shadow:none; }
+  .tabs{ position:fixed; z-index:20; left:0; top:var(--rd-top); bottom:0; width:var(--rd-w); flex-direction:column; gap:2px; padding:14px 12px; background:#fff; border:0; border-right:1px solid #E1E8F0; box-shadow:none; overflow-y:auto; }
+  .tabs::before{ display:none; }
+  .tabgrp{ font-size:10.5px; letter-spacing:.12em; color:#8A9BAD; font-weight:700; padding:12px 10px 6px; }
+  .tabgrp:first-child{ padding-top:2px; }
+  .tab{ display:flex; align-items:center; gap:11px; padding:9px 11px; margin:0; border:0; border-radius:9px; color:#2E4258; font-size:14px; font-weight:500; box-shadow:none; position:relative; }
+  .tab:hover{ background:#F1F5F9; color:#0F2A47; }
+  .tab.active{ background:#E4EEFF; color:#1D4FC2; font-weight:700; border:0; box-shadow:inset 3px 0 0 #2563EB; }
+  .tab .ti{ width:20px; height:20px; flex:0 0 20px; display:inline-flex; background:none; color:inherit; }
+  .tab .ti svg{ width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .yard-strip{ position:relative; height:74px; margin:calc(var(--rd-top) + 16px) 24px 0 calc(var(--rd-w) + 24px); border-radius:14px; border:1px solid #DCE5EE; background:linear-gradient(180deg,#E6EDF4,#DDE6EF); box-shadow:none; }
+  .yard-strip .yard-train, .yard-strip .yard-scene{ height:74px; }
+  .yard-title{ display:none; }
+  .content{ max-width:none; margin:0 0 0 var(--rd-w); padding:14px 24px 64px; }
+}
+@media (max-width:999px){ .tab .ti, .tabgrp{ display:none; } .rd-title h1{ font-size:20px; } }
 </style>
 
 <div class="side-deco left">
@@ -1448,6 +1505,7 @@ function domPanelHtml(){
     (sum ? '<p class="panel-sub" style="margin-top:8px"><b>Плановый подход по получателям:</b> '+sum+'</p>' : '')+
     (ro ? '<p class="panel-sub">Только просмотр: вносит Внутрироссийский отдел.</p>' : '<div class="adm-actions" style="margin-top:8px"><button class="btn btn-primary" onclick="domAdd()">+ Добавить перемещение</button></div>')+'</div>';
 }
+function pctTxt(f,p){ return p>0 ? Math.round(f/p*100)+'%' : '—'; }
 function renderRepairPanel(){
   const rows = LOCATIONS.map(l=>{
     const i = state.inputs[l.id];
@@ -1461,10 +1519,14 @@ function renderRepairPanel(){
       '<td>'+numField('imp40-'+l.id, i.imp40, "h_"+l.id+"_imp40")+'</td>'+
       '<td>'+numField('impf20-'+l.id, i.impF20||0, "h_"+l.id+"_impF20")+'</td>'+
       '<td>'+numField('impf40-'+l.id, i.impF40||0, "h_"+l.id+"_impF40")+'</td>'+
+      '<td class="num-cell">'+pctTxt((i.impF20||0)+(i.impF40||0),(i.imp20||0)+(i.imp40||0))+'</td>'+
       '<td>'+numField('ext20-'+l.id, i.ext20||0, "h_"+l.id+"_ext20")+'</td>'+
       '<td>'+numField('ext40-'+l.id, i.ext40||0, "h_"+l.id+"_ext40")+'</td>'+
       '<td>'+numField('extf20-'+l.id, i.extF20||0, "h_"+l.id+"_extF20")+'</td>'+
       '<td>'+numField('extf40-'+l.id, i.extF40||0, "h_"+l.id+"_extF40")+'</td>'+
+      '<td class="num-cell">'+pctTxt((i.extF20||0)+(i.extF40||0),(i.ext20||0)+(i.ext40||0))+'</td>'+
+      '<td class="num-cell">'+((dI20+dI40)?fmt(dI20+dI40):'—')+'</td>'+
+      '<td class="num-cell">'+fmt(a.plan+b.plan)+'</td>'+
       (i.accAuto ? '<td class="num-cell">'+i.acc+'%<div class="teu-hint">авто по истории</div></td>'
                  : '<td>'+numField('acc-'+l.id, i.acc===undefined?100:i.acc, "h_"+l.id+"_acc")+'<div class="teu-hint">нет истории — вручную</div></td>')+
       '<td>'+numField('rep-'+l.id, i.rep||0, "h_"+l.id+"_rep")+'</td>'+
@@ -1474,7 +1536,7 @@ function renderRepairPanel(){
   return '<div class="panel"><p class="panel-title">Подход: импорт, сторонняя выдача и ремонт (необязательно)</p>'+
     expl('Подход импорта прибавляется к стоку не целиком: приедет только часть, а часть приехавшего уйдёт в ремонт и в выдачу не годится, пока не отремонтируется.',
       'В «Сток» выше вносите только текущий сток. Здесь — план и факт подхода по двум источникам: «Импорт» и «Сторонняя выдача Китай → РФ» (шт), у каждого своя статистика выполнения. Внутрироссийские перемещения вносятся ниже только планом и в % выполнения не входят, но в общий подход для плана эвакуации попадают. Оба источника проходят через % сдачи и ремонт одинаково. Дальше — план подхода на месяц (шт) и один раз на локацию: % в ремонт и средний срок ремонта (дней); % сдачи вручную нужен только пока нет истории. Сдача считается равномерной по месяцу: контейнеры, пришедшие в последние «срок» дней, не успевают и переходят в следующий месяц. Факт подхода вносите по мере прихода; при закрытии месяца он попадает в историю, и % сдачи считается сам (факт ÷ план за закрытые месяцы). К стоку прибавляется весь подход, а в распределение идёт только «доступно». Пример: 1000 × 70% × 50% ремонта, 20 дней → доступно 467, не доехало 300, в ремонте на след. месяц 233. Пусто или 0 — расчёт не меняется. Настройки (%, дни) переносятся в новый месяц, подход обнуляется.')+
-    '<div style="overflow-x:auto"><table><thead><tr><th rowspan="2">Локация</th><th colspan="4" class="grp grp-imp">Импорт, шт</th><th colspan="4" class="grp grp-ext">Сторонняя выдача Китай → РФ, шт</th><th rowspan="2">% сдачи</th><th rowspan="2">% в ремонт</th><th rowspan="2">Срок ремонта, дн</th><th rowspan="2">Доступно из подхода</th></tr><tr><th>План 20\'</th><th>План 40\'</th><th>Факт 20\'</th><th>Факт 40\'</th><th>План 20\'</th><th>План 40\'</th><th>Факт 20\'</th><th>Факт 40\'</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+impFactWeeklyHtml()+impFactWeeklyHtml("ext")+'</div>';
+    '<div style="overflow-x:auto"><table><thead><tr><th rowspan="2">Локация</th><th colspan="5" class="grp grp-imp">Импорт — сдача, шт</th><th colspan="5" class="grp grp-ext">Сторонняя выдача Китай → РФ, шт</th><th rowspan="2" class="grp rd-g-dom">Перемещения РФ, план</th><th rowspan="2">Общий подход, план</th><th rowspan="2">% сдачи</th><th rowspan="2">% в ремонт</th><th rowspan="2">Срок ремонта, дн</th><th rowspan="2">Доступно из подхода</th></tr><tr><th>План 20\'</th><th>План 40\'</th><th>Факт 20\'</th><th>Факт 40\'</th><th>%</th><th>План 20\'</th><th>План 40\'</th><th>Факт 20\'</th><th>Факт 40\'</th><th>%</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+impFactWeeklyHtml()+impFactWeeklyHtml("ext")+'</div>';
 }
 function renderInputTab(){
   let rows = LOCATIONS.map(l=>{
@@ -5229,36 +5291,39 @@ render();
     drops:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
     admin:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'
   };
-  var TITLES = { input:"Сток и подход", distribute:"Планирование эвакуации", trains:"Поезда (ТЕУ)", dashboard:"Дашборд — итоги месяца", forecast:"Прогноз выполнения", archive:"Архив месяцев", next:"Следующий месяц", storage:"Хранение", drops:"Ставки дроп-офф", admin:"Администрирование" };
+  var SUBS = { input:"Сток по локациям и три источника подхода: импорт, сторонняя выдача, внутрироссийские перемещения", distribute:"Планы департаментов, остаток КТК и факт выдачи", trains:"Планы и факт по поездам, доли 20'/40', расчёт нормы", dashboard:"Итоги месяца: выполнение плана, подход, эвакуация излишка", forecast:"Ожидаемое выполнение плана и риск недовывоза", archive:"Закрытые месяцы и итоги года", next:"План и расчёт профицита / дефицита следующего месяца", storage:"Данные по хранению", drops:"Ставки дроп-офф: динамика и качество данных", admin:"Пользователи, права, почта и резервные копии" };
+  var TITLES = { input:"Сток и подход", distribute:"Планирование", trains:"Поезда", dashboard:"Дашборд (Итог)", forecast:"Прогноз", archive:"Архив", next:"Следующий месяц", storage:"Хранение", drops:"Дроп-офф", admin:"Админ" };
   var PI = [ [/сторонн/i,"⇆","o"], [/перемещ/i,"⇄","p"], [/импорт|подход/i,"⇩",""], [/поезд/i,"▤","p"], [/итоговый план|план/i,"☰",""], [/факт|выполнен/i,"✓","g"], [/сток|ресурс|остаток|вместимост/i,"▣",""], [/прогноз|риск|ожидаем/i,"↗","o"], [/архив|итоги/i,"▦",""], [/сигнал|ошибк|качество/i,"!","r"], [/готовност/i,"●","g"], [/доли|распределен/i,"◔","p"], [/эвакуац|вывоз|излишек/i,"➜","g"] ];
   var KPI_N = function(v){ return (typeof fmt==="function") ? fmt(v) : String(v); };
-  function kpi(label, val, hint, cls){ return '<div class="kpi '+(cls||"")+'"><div class="kpi-label">'+label+'</div><div class="kpi-value">'+val+'</div>'+(hint?'<div class="kpi-hint">'+hint+'</div>':'')+'</div>'; }
+  var KI = { box:'<path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>', down:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', ext:'<path d="M4 12h14M13 6l6 6-6 6"/>', route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>', chart:'<path d="M5 20V10M12 20V4M19 20v-7"/>', cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>' };
+  function kpi(label, val, hint, cls, ic, col, unit){ return '<div class="kpi '+(cls||"")+' '+(col||"c1")+'"><div class="kpi-label"><svg viewBox="0 0 24 24">'+(KI[ic]||KI.box)+'</svg>'+label+'</div><div class="kpi-value">'+val+(unit?'<small>'+unit+'</small>':'')+'</div>'+(hint?'<div class="kpi-hint">'+hint+'</div>':'')+'</div>'; }
   function pct(a,b){ return b>0 ? Math.round(a/b*100)+"%" : "—"; }
   function kpisFor(tab){
     try {
       if (tab==="input") {
-        var im = importStatsCtx(state.inputs), ex = importStatsCtx(state.inputs,"ext"), res = 0, nm = 0;
-        LOCATIONS.forEach(function(l){ var i = state.inputs[l.id]; res += (i.resource20||0)+(i.resource40||0); nm += (i.norm20||0)+(i.norm40||0); });
-        return kpi("Сток всего, шт", KPI_N(res), "20' + 40', без подхода")+
-          kpi("Импорт: факт / план", KPI_N(im.f)+" / "+KPI_N(im.p), "выполнение "+pct(im.f,im.p), im.p&&im.f>=im.p?"ok":"")+
-          kpi("Сторонняя выдача: факт / план", KPI_N(ex.f)+" / "+KPI_N(ex.p), "выполнение "+pct(ex.f,ex.p), "warn")+
-          kpi("Перемещения внутри РФ, шт", KPI_N(im.dom), "только в общий подход", "p")+
-          kpi("Норма стока, шт", KPI_N(nm), "20' + 40'");
+        var im = importStatsCtx(state.inputs), ex = importStatsCtx(state.inputs,"ext"), r20=0, r40=0, tot=0;
+        LOCATIONS.forEach(function(l){ var i = state.inputs[l.id]; r20 += i.resource20||0; r40 += i.resource40||0; tot += importParts(i,"c20").plan + importParts(i,"c40").plan; });
+        return kpi("Сток сейчас", KPI_N(r20+r40), "20': "+KPI_N(r20)+" · 40': "+KPI_N(r40), "", "box", "c1", "шт")+
+          kpi("Импорт: сдача", KPI_N(im.f), "из "+KPI_N(im.p)+" · выполнение "+pct(im.f,im.p), im.p&&im.f>=im.p?"ok":"", "down", "c2", "шт")+
+          kpi("Сторонняя выдача", KPI_N(ex.f), "из "+KPI_N(ex.p)+" · выполнение "+pct(ex.f,ex.p), "", "ext", "c3", "шт")+
+          kpi("Внутрирос (перемещения)", KPI_N(im.dom), "в статистику импорта не входит", "", "route", "c4", "шт")+
+          kpi("Общий подход в эвакуацию", KPI_N(tot), "импорт + сторонняя + внутрирос (план)", "", "chart", "c5", "шт");
       }
       if (tab==="distribute") {
-        var t = totalsFull(), left = 0, auto = 0;
-        LOCATIONS.forEach(function(l){ ["c20","c40"].forEach(function(sz){ left += rawLeftoverSizeForCtx(state.inputs, state.plan, l.id, sz); DIRECTIONS.forEach(function(d){ auto += autoAddSizeForCtx(state.inputs, state.plan, l.id, d.key, sz); }); }); });
-        return kpi("Объём к эвакуации, шт", KPI_N(t.totalVolume))+
-          kpi("Итоговый план, шт", KPI_N(t.totalPlan), DIRECTIONS.map(function(d){ return d.label+": "+KPI_N(t.planByDir[d.key]); }).join(" · "))+
-          kpi("Перераспределено остатка, шт", KPI_N(auto), "автодобавлено по долям сверх планов", "p")+
-          kpi("Остаток КТК, шт", KPI_N(left), "ресурс − норма − планы", left<0?"bad":"ok");
+        var t = totalsFull(), left = 0, auto = 0, neg = 0;
+        LOCATIONS.forEach(function(l){ var lo=0; ["c20","c40"].forEach(function(sz){ var v = rawLeftoverSizeForCtx(state.inputs, state.plan, l.id, sz); lo += v; DIRECTIONS.forEach(function(d){ auto += autoAddSizeForCtx(state.inputs, state.plan, l.id, d.key, sz); }); }); left += lo; if (lo<0) neg++; });
+        return kpi("Объём к эвакуации", KPI_N(t.totalVolume), "сток + подход − норма", "", "box", "c1", "шт")+
+          kpi("Итоговый план", KPI_N(t.totalPlan), "все департаменты", "", "cal", "c2", "шт")+
+          kpi("Остаток КТК", KPI_N(left), neg?("дефицит по "+neg+" лок."):"без дефицита", left<0?"bad":"ok", "chart", "c5", "шт")+
+          kpi("Перераспределено остатка", KPI_N(auto), "автодобавлено по долям сверх планов", "", "route", "c3", "шт")+
+          kpi(DIRECTIONS[0].label, KPI_N(t.planByDir[DIRECTIONS[0].key]), t.totalPlan?Math.round(t.planByDir[DIRECTIONS[0].key]/t.totalPlan*100)+"% плана":"", "", "ext", "c4", "шт");
       }
       if (tab==="trains") {
         var rt = routesTotals(state.routes);
-        return kpi("План по поездам", KPI_N(rt.plan), "ТЕУ")+kpi("Факт по поездам", KPI_N(rt.fact), "ТЕУ", rt.plan&&rt.fact>=rt.plan?"ok":"")+kpi("Выполнение", pct(rt.fact,rt.plan), "", "warn");
+        return kpi("План по поездам", KPI_N(rt.plan), "ТЕУ", "", "route", "c1")+kpi("Факт по поездам", KPI_N(rt.fact), "ТЕУ", rt.plan&&rt.fact>=rt.plan?"ok":"", "chart", "c2")+kpi("Выполнение", pct(rt.fact,rt.plan), "факт ÷ план", "", "cal", "c3");
       }
       if (tab==="archive") {
-        var n = (state.archive||[]).length; return kpi("Закрыто месяцев", String(n), n?("последний: "+(state.archive[n-1].label||"")):"архив пуст");
+        var n = (state.archive||[]).length; return kpi("Закрыто месяцев", String(n), n?("последний: "+(state.archive[n-1].label||"")):"архив пуст", "", "cal", "c1");
       }
     } catch(e){}
     return "";
@@ -5269,23 +5334,36 @@ render();
     Array.prototype.forEach.call(tabs.querySelectorAll(".tab"), function(el){
       if (el.querySelector(".ti")) return;
       var m = /setTab\('(\w+)'\)/.exec(el.getAttribute("onclick")||""); var k = m?m[1]:"";
-      el.innerHTML = icon(k)+'<span class="tl">'+el.innerHTML+'</span>';
+      el.setAttribute("data-k", k); el.innerHTML = icon(k)+'<span class="tl">'+el.innerHTML+'</span>';
     });
-    var ys = document.querySelector(".yard-strip");
-    if (ys) { var yt = ys.querySelector(".yard-title"); if (!yt) { yt = document.createElement("div"); yt.className = "yard-title"; ys.appendChild(yt); }
-      var mp = document.getElementById("monthPill"); yt.innerHTML = '<b>'+(TITLES[state.tab]||"Эвакуация КТК")+'</b><span>Эвакуация КТК · '+((mp&&mp.textContent)||"")+'</span>'; }
+    if (!tabs.querySelector(".tabgrp")) {
+      var f = tabs.querySelector(".tab"); if (f) { var g1 = document.createElement("div"); g1.className = "tabgrp"; g1.textContent = "РАБОТА С ДАННЫМИ"; tabs.insertBefore(g1, f); }
+      var s2 = tabs.querySelector('.tab[data-k="storage"]') || tabs.querySelector('.tab[data-k="drops"]');
+      if (s2) { var g2 = document.createElement("div"); g2.className = "tabgrp"; g2.textContent = "ОТЧЁТЫ И УЧЁТ"; tabs.insertBefore(g2, s2); }
+    }
     var c = document.getElementById("content"); if (!c) return;
-    var old = c.querySelector(":scope > .rd-kpis"); if (old) old.remove();
-    var k = kpisFor(state.tab);
-    if (k) { var d = document.createElement("div"); d.className = "rd-kpis"; d.innerHTML = k; c.insertBefore(d, c.firstChild); }
+    Array.prototype.forEach.call(c.querySelectorAll(":scope > .rd-kpis, :scope > .rd-title"), function(e){ e.remove(); });
+    var k = kpisFor(state.tab), frag = document.createDocumentFragment();
+    var ti = document.createElement("div"); ti.className = "rd-title"; ti.innerHTML = '<span class="rt-ic"><svg viewBox="0 0 24 24">'+(ICONS[state.tab]||ICONS.dashboard)+'</svg></span><div><h1>'+(TITLES[state.tab]||"")+'</h1><p>'+(SUBS[state.tab]||"")+'</p></div>';
+    frag.appendChild(ti);
+    if (k) { var d = document.createElement("div"); d.className = "rd-kpis"; d.innerHTML = k; frag.appendChild(d); }
+    c.insertBefore(frag, c.firstChild);
     Array.prototype.forEach.call(c.querySelectorAll(".panel-title"), function(t){
       if (t.querySelector(".pi")) return; var txt = t.textContent, hit = null;
       for (var i=0;i<PI.length;i++) if (PI[i][0].test(txt)) { hit = PI[i]; break; }
       var s = document.createElement("span"); s.className = "pi "+(hit?hit[2]:""); s.textContent = hit?hit[1]:"•"; t.insertBefore(s, t.firstChild);
     });
+    var DG = { "Внутрироссийский":"rd-g-vn", "Экспортный":"rd-g-ex", "Эксплуатация":"rd-g-expl" };
+    Array.prototype.forEach.call(c.querySelectorAll("thead th"), function(th){
+      var h = th.querySelector(".dept-head"); var key = (h?h.textContent:th.firstChild&&th.firstChild.nodeType===3?th.firstChild.textContent:"").trim();
+      if (DG[key]) th.classList.add(DG[key]);
+    });
     Array.prototype.forEach.call(c.querySelectorAll("td.num-cell"), function(td){
-      if (td.children.length) return; var x = td.textContent.trim().replace(/\s/g,"");
-      if (/^[-−]\d/.test(x)) td.classList.add("rd-neg"); else if (/^0$/.test(x)) td.classList.add("rd-zero");
+      if (td.querySelector(".rd-pill,.rd-pct")) return;
+      var x = td.textContent.trim();
+      if (td.children.length) return;
+      if (/^[-−]?\d+%$/.test(x)) { var v = parseInt(x.replace("−","-"),10); td.innerHTML = '<span class="rd-pct '+(v>=100?"hi":v>=80?"mid":"lo")+'">'+x+'</span>'; return; }
+      if (/^[-−]?[\d\s\u00a0]+$/.test(x) && x.length) { var neg = /^[-−]/.test(x); td.innerHTML = '<span class="rd-pill'+(neg?'':'')+'">'+x+'</span>'; if (neg) td.classList.add("rd-neg"); }
     });
   }
   if (typeof render==="function") { var r0 = render; render = function(){ var r = r0.apply(this, arguments); try { decorate(); } catch(e){} return r; }; }

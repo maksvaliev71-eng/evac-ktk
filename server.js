@@ -35,11 +35,12 @@ let perms = readJson(PERMS_F, null);    // {map}
 // новые области доступа (перемещения, планы следующего месяца) добавляются сохранённым правам один раз; дальше админ управляет ими сам
 { const NEWP = { vnutriros: ["domestic", "next_vnutriros"], export: ["next_export"], rail: ["next_routes"], expl: ["next_expl", "next_stock"] };
   if (perms && perms.map && !perms.v2) { for (const d of Object.keys(NEWP)) if (Array.isArray(perms.map[d])) for (const a of NEWP[d]) if (!perms.map[d].includes(a)) perms.map[d].push(a); perms.v2 = 1; try { writeJson(PERMS_F, perms); } catch (e) {} } }
+{ if (perms && perms.map && !perms.v3) { if (Array.isArray(perms.map.rail)) for (const a of ["routes", "trainsCfg", "next_routes"]) if (!perms.map.rail.includes(a)) perms.map.rail.push(a); perms.v3 = 1; try { writeJson(PERMS_F, perms); } catch (e) {} } }
 let logs = readJson(LOG_F, []);
 const EXT_F = path.join(DATA_DIR, "ext.json"), MAIL_F = path.join(DATA_DIR, "mail.json"), BK_DIR = path.join(DATA_DIR, "backups");
 let ext = readJson(EXT_F, {});          // статусы готовности, сроки, комментарии
 ext.status = ext.status || {}; ext.deadlines = ext.deadlines || {}; ext.comments = ext.comments || []; ext.reminded = ext.reminded || {};
-const MAIL_DEF = { evPlans: true, enabled: false, mode: "ssl", host: "", port: 465, user: "", pass: "", from: "", siteUrl: "", evReady: true, evAll: true, evClosed: true, evRemind: true, evWeekly: true, evCloseRpt: true, weeklyDay: 1 };
+const MAIL_DEF = { evPlans: true, enabled: false, mode: "ssl", host: "", port: 465, user: "", pass: "", from: "", siteUrl: "", evReady: true, evAll: true, evClosed: true, evRemind: true, evWeekly: true, evCloseRpt: true, weeklyDay: 1, dataRemind: { days: [1, 5], hour: 9, tz: 10, storage: { user: "" }, dropoff: { user: "" } } };
 let mailCfg = Object.assign({}, MAIL_DEF, readJson(MAIL_F, {}));
 const HIST_F = path.join(DATA_DIR, "history.jsonl");
 let history = [];   // последние правки по ячейкам: {t,u,n,d,doc,p,f,v}
@@ -479,6 +480,28 @@ function remindersCheck() {
   Object.keys(ext.reminded).forEach(k => { if (k.split("|")[3] < today) delete ext.reminded[k]; });
   if (dirty) writeJson(EXT_F, ext);
 }
+// ---------- напоминания о внесении данных «Хранение» и «Дроп-офф» (фиксированные дни месяца) ----------
+const DATA_REMIND = { storage: { label: "Хранение", tab: "«Хранение»" }, dropoff: { label: "Дроп-офф", tab: "«Дроп-офф»" } };
+function dataRemindSend(kind, force) {
+  const c = mailCfg.dataRemind || {}, k = c[kind] || {}, u = users[k.user];
+  if (!u || !u.email) return false;
+  const L = DATA_REMIND[kind];
+  sendMail([u.email], "Напоминание: внесите данные — " + L.label, "Здравствуйте, " + (u.name || "") + "!\n\nНапоминаем: нужно внести данные по разделу " + L.tab + " за месяц.\nЕсли данные уже внесены — ничего делать не нужно.");
+  return true;
+}
+function dataRemindCheck() {
+  const c = mailCfg.dataRemind; if (!mailCfg.enabled || !c) return;
+  const loc = new Date(Date.now() + (Number(c.tz) || 0) * 3600000), day = loc.getUTCDate(), hour = loc.getUTCHours(), ymd = loc.toISOString().slice(0, 10);
+  if (!(c.days || []).includes(day) || hour < (Number(c.hour) || 0)) return;
+  ext.dataReminded = ext.dataReminded || {}; let dirty = false;
+  for (const kind of Object.keys(DATA_REMIND)) {
+    const key = kind + "|" + ymd; if (ext.dataReminded[key]) continue;
+    if (!(c[kind] && c[kind].user)) continue;
+    ext.dataReminded[key] = 1; dirty = true; try { dataRemindSend(kind); } catch (e) { console.error("dataRemind:", e.message); }
+  }
+  Object.keys(ext.dataReminded).forEach(k => { if (k.split("|")[1] < new Date(Date.now() - 40 * 86400000).toISOString().slice(0, 10)) { delete ext.dataReminded[k]; dirty = true; } });
+  if (dirty) writeJson(EXT_F, ext);
+}
 function allReady() {
   return Object.keys(STATUS_KINDS).every(d => STATUS_KINDS[d].every(k => { const s = ext.status[d] && ext.status[d][k]; return s && s.ready && !s.dirty; }));
 }
@@ -814,7 +837,7 @@ const server = http.createServer(async (req, res) => {
     if (p === "/api/perms" && req.method === "PUT") {
       const b = await readBody(req, 20000);
       if (!b.map || typeof b.map !== "object") return send(res, 400, { error: "Неверные данные" });
-      perms = { map: b.map, v2: 1 }; writeJson(PERMS_F, perms); broadcast("perms", {}); return send(res, 200, { ok: true });
+      perms = { map: b.map, v2: 1, v3: 1 }; writeJson(PERMS_F, perms); broadcast("perms", {}); return send(res, 200, { ok: true });
     }
     if (p === "/api/deadlines" && req.method === "PUT") {
       const b = await readBody(req, 2000), d = {};
@@ -830,8 +853,23 @@ const server = http.createServer(async (req, res) => {
       if (b.port !== undefined) n.port = parseInt(b.port, 10) || 0;
       if (["ssl", "starttls", "plain"].includes(b.mode)) n.mode = b.mode;
       if (b.weeklyDay !== undefined) { const d = parseInt(b.weeklyDay, 10); if (d >= 1 && d <= 7) n.weeklyDay = d; }
+      if (b.dataRemind && typeof b.dataRemind === "object") {
+        const d = b.dataRemind, o = Object.assign({ days: [1, 5], hour: 9, tz: 10, storage: { user: "" }, dropoff: { user: "" } }, n.dataRemind || {});
+        if (d.days !== undefined) { const ds = (Array.isArray(d.days) ? d.days : String(d.days).split(/[^0-9]+/)).map(x => parseInt(x, 10)).filter(x => x >= 1 && x <= 31); o.days = [...new Set(ds)].sort((a, c) => a - c).slice(0, 8); }
+        if (d.hour !== undefined) { const h = parseInt(d.hour, 10); if (h >= 0 && h <= 23) o.hour = h; }
+        if (d.tz !== undefined) { const t = parseInt(d.tz, 10); if (t >= -12 && t <= 14) o.tz = t; }
+        for (const k of ["storage", "dropoff"]) if (d[k] && d[k].user !== undefined) { const id = String(d[k].user); o[k] = { user: (id === "" || users[id]) ? id : "" }; }
+        n.dataRemind = o;
+      }
       for (const k of ["enabled", "evReady", "evAll", "evClosed", "evRemind", "evWeekly", "evCloseRpt", "evPlans"]) if (b[k] !== undefined) n[k] = !!b[k];
       mailCfg = n; writeJson(MAIL_F, mailCfg); return send(res, 200, { ok: true });
+    }
+    if (p === "/api/mail/dataremind" && req.method === "POST") {
+      if (me.dept !== "admin") return send(res, 403, { error: "Только администратор" });
+      const b = await readBody(req, 1000), kind = DATA_REMIND[b.kind] ? b.kind : "storage";
+      if (!mailCfg.enabled) return send(res, 400, { error: "Отправка уведомлений выключена" });
+      if (!dataRemindSend(kind)) return send(res, 400, { error: "Не выбран сотрудник или у него не заполнен e-mail" });
+      return send(res, 200, { ok: true });
     }
     if (p === "/api/mail/report" && req.method === "POST") {
       if (me.dept !== "admin") return send(res, 403, { error: "Только администратор" });
@@ -866,6 +904,6 @@ const server = http.createServer(async (req, res) => {
     return send(res, 400, { error: e.message || "Ошибка запроса" });
   }
 });
-setInterval(() => { dailyBackup(); remindersCheck(); weeklyCheck(); }, 10 * 60 * 1000);
-setTimeout(() => { dailyBackup(); remindersCheck(); }, 5000);
+setInterval(() => { dailyBackup(); remindersCheck(); weeklyCheck(); dataRemindCheck(); }, 10 * 60 * 1000);
+setTimeout(() => { dailyBackup(); remindersCheck(); dataRemindCheck(); }, 5000);
 server.listen(PORT, () => console.log("Эвакуация КТК: http://localhost:" + PORT + "  (данные: " + DATA_DIR + ")"));

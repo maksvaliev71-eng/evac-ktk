@@ -306,6 +306,59 @@ select.fld-sm{width:auto;min-width:140px}
 .grp-h:hover{background:var(--brand-tint)}.grp-ar{width:12px;color:var(--muted)}.grp-d{font-weight:600;min-width:84px}.grp-s{color:var(--muted);font-size:12.5px}
 .grp-det{padding:4px 12px 10px 34px;border-top:1px solid var(--border);font-size:12.5px}.grp-line{padding:2px 0}
 .rs-m{border-top:1px solid var(--border);padding:8px 0}.rs-m summary{cursor:pointer;font-size:13.5px}
+/* ===== РЕДИЗАЙН: левое меню, тёмная шапка, KPI-карточки, цветные ячейки ===== */
+:root{ --rd-nav:#0B2239; --rd-nav2:#12304F; --rd-acc:#2FA6D8; --rd-w:236px; --rd-top:60px; }
+@media (min-width:1000px){
+  body{ background:linear-gradient(180deg,#E4EBF2,#EEF2F7 420px); }
+  .topbar{ position:fixed; top:0; left:0; right:0; z-index:30; height:var(--rd-top); background:linear-gradient(90deg,#08192B 0%,#0B2239 55%,#0F2E4B 100%); box-shadow:0 2px 10px rgba(5,15,30,.35); padding:0 22px 0 0; }
+  .brand{ width:var(--rd-w); padding:0 18px; height:100%; background:#08192B; border-right:1px solid rgba(255,255,255,.07); gap:10px; }
+  .brand .logo{ height:30px; background:#fff; border-radius:6px; padding:3px 6px; box-sizing:content-box; }
+  .brand-divider{ display:none; }
+  .brand-product{ display:none; }
+  .topbar-actions{ gap:8px; }
+  .tb-btn{ background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.18); color:#D6E6F3; }
+  .month-pill{ background:linear-gradient(180deg,#2FA6D8,#1F86B8); color:#fff; box-shadow:none; }
+  .sync-chip,.user-chip{ color:#B9CCDC; }
+  #userChip b, .user-chip b{ color:#fff; }
+  .tabs{ position:fixed; z-index:20; left:0; top:var(--rd-top); bottom:0; width:var(--rd-w); flex-direction:column; gap:3px; padding:16px 12px; background:linear-gradient(180deg,var(--rd-nav) 0%,#0A1D32 100%); border:0; box-shadow:2px 0 10px rgba(5,15,30,.18); overflow-y:auto; }
+  .tabs::before{ content:"РАЗДЕЛЫ"; font-size:10px; letter-spacing:.14em; color:#6E88A3; font-weight:700; padding:2px 10px 8px; }
+  .tab{ display:flex; align-items:center; gap:11px; padding:11px 12px; margin:0; border:0; border-radius:9px; color:#B7C9DA; font-size:13.5px; font-weight:600; position:relative; }
+  .tab:hover{ background:rgba(255,255,255,.06); color:#fff; }
+  .tab.active{ background:linear-gradient(90deg,rgba(47,166,216,.26),rgba(47,166,216,.08)); color:#fff; border:0; box-shadow:inset 3px 0 0 var(--rd-acc); }
+  .tab .ti{ width:30px; height:30px; flex:0 0 30px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,.07); color:#8FB4D1; }
+  .tab.active .ti{ background:var(--rd-acc); color:#06233A; }
+  .tab .ti svg{ width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .yard-strip, .content, #modalRoot ~ .rd-pad{ margin-left:var(--rd-w); }
+  .yard-strip{ margin-top:var(--rd-top); position:relative; height:76px; margin-right:24px; margin-left:calc(var(--rd-w) + 24px); margin-top:calc(var(--rd-top) + 16px); border-radius:14px; border:1px solid #C9D8E6; background:linear-gradient(100deg,#CFE2F1 0%,#E3EEF7 55%,#F1F6FA 100%); box-shadow:0 2px 8px rgba(11,34,57,.10); }
+  .yard-strip .yard-train, .yard-strip .yard-scene{ height:76px; }
+  .yard-title{ position:absolute; right:0; top:0; bottom:0; display:flex; flex-direction:column; justify-content:center; align-items:flex-end; padding:0 22px 0 140px; text-align:right; pointer-events:none; background:linear-gradient(90deg,rgba(233,241,248,0) 0%,rgba(233,241,248,.96) 42%); border-radius:0 14px 14px 0; }
+  .yard-title b{ display:block; font-size:19px; color:#0B2239; letter-spacing:-.02em; font-weight:800; }
+  .yard-title span{ font-size:12px; color:#4B6279; font-weight:600; }
+  .content{ max-width:none; margin:0 0 0 var(--rd-w); padding:18px 24px 64px; }
+}
+/* карточки и таблицы */
+.panel{ border-radius:14px; border:1px solid #D3DEE9; box-shadow:0 1px 2px rgba(11,34,57,.05), 0 8px 22px rgba(11,34,57,.06); }
+.panel-title{ display:flex; align-items:center; gap:9px; font-size:15px; }
+.panel-title .pi{ width:26px; height:26px; border-radius:8px; flex:0 0 26px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; color:#fff; background:linear-gradient(135deg,#1F86B8,#0B4F7A); }
+.panel-title .pi.g{ background:linear-gradient(135deg,#2E9E7A,#14684F); } .panel-title .pi.o{ background:linear-gradient(135deg,#E0953A,#B3661A); } .panel-title .pi.p{ background:linear-gradient(135deg,#8E6AB0,#5B3D80); } .panel-title .pi.r{ background:linear-gradient(135deg,#D95C5C,#A03030); }
+table thead th{ background:#EEF3F8; color:#4B6279; border-bottom:2px solid #BFCEDB; text-transform:none; }
+table thead th:first-child{ border-top-left-radius:8px; } table thead th:last-child{ border-top-right-radius:8px; }
+th.grp{ text-align:center; color:#fff; border-bottom:0; letter-spacing:.02em; }
+th.grp-imp{ background:#1F6F9E; } th.grp-ext{ background:#B3661A; }
+tr.total-row td{ background:#E7EFF6; }
+td.num-cell{ font-variant-numeric:tabular-nums; }
+td.rd-neg{ color:#B8393B; font-weight:700; background:#FDF1F1; }
+td.rd-pos{ color:#17694F; font-weight:600; }
+td.rd-zero{ color:#98A7B5; }
+.kpi{ border-radius:14px; border:1px solid #D3DEE9; position:relative; overflow:hidden; }
+.kpi::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--kc,#1F86B8); }
+.kpi-value{ color:#0B2239; }
+.rd-kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:16px; }
+.rd-kpis .kpi{ padding:13px 16px 12px 18px; }
+.rd-kpis .kpi-value{ font-size:25px; }
+.rd-kpis .kpi.bad{ --kc:#C54444; } .rd-kpis .kpi.bad .kpi-value{ color:#B8393B; } .rd-kpis .kpi.ok{ --kc:#2E9E7A; } .rd-kpis .kpi.ok .kpi-value{ color:#17694F; } .rd-kpis .kpi.warn{ --kc:#E0953A; } .rd-kpis .kpi.p{ --kc:#8E6AB0; }
+.expl{ border-radius:10px; }
+@media (max-width:999px){ .yard-title{ display:none; } .tab .ti{ display:none; } }
 </style>
 
 <div class="side-deco left">
@@ -546,7 +599,8 @@ function domInFor(i, sz){
   } catch(e){ return 0; }
 }
 function importParts(i, sz){
-  const P = ((sz==="c20" ? i.imp20 : i.imp40)||0) + domInFor(i, sz);
+  const dmF = sz==="c20" ? i.dom20 : i.dom40;
+  const P = ((sz==="c20" ? i.imp20 : i.imp40)||0) + ((sz==="c20" ? i.ext20 : i.ext40)||0) + (dmF!==undefined ? (Number(dmF)||0) : domInFor(i, sz));
   if (!P) return {plan:0,arrive:0,fix:0,okRep:0,tail:0,avail:0,notArrive:0};
   const acc = Math.min(100,Math.max(0,i.acc===undefined?100:i.acc))/100;
   const rep = Math.min(100,Math.max(0,i.rep||0))/100;
@@ -560,7 +614,7 @@ function effRes(i, sz){
   if (!pt.plan) return raw;
   return Math.max(0, Math.round(raw + pt.avail));
 }
-function zeroInputRow(prev){ return { resource20:0, norm20:0, resource40:0, norm40:0, imp20:0, imp40:0, impF20:0, impF40:0, stockNow20:0, stockNow40:0, stockNowTs:0,
+function zeroInputRow(prev){ return { resource20:0, norm20:0, resource40:0, norm40:0, imp20:0, imp40:0, impF20:0, impF40:0, ext20:0, ext40:0, extF20:0, extF40:0, stockNow20:0, stockNow40:0, stockNowTs:0,
   acc: prev&&prev.acc!==undefined?prev.acc:100, rep: prev&&prev.rep||0, days: prev&&prev.days||0 }; }
 function prevInputRow(id){ try { return state && state.inputs ? state.inputs[id] : null; } catch(e){ return null; } }
 function defaultInputsFor(){ const o={}; LOCATIONS.forEach(l=>o[l.id]=zeroInputRow(prevInputRow(l.id))); return o; }
@@ -922,8 +976,9 @@ function setFactWeek(locId, deptKey, w, sizeKey, value){
 }
 const FACT_WEEKS = ["1–7","8–14","15–21","22–28","29–31"];
 window.__fw = window.__fw || { open:false, dept:null };
-function setImpFactWeek(locId, w, sizeKey, value){
-  const i = state.inputs[locId], wk = "impFw"+w+"_"+sizeKey, tk = sizeKey==="20" ? "impF20" : "impF40", nv = Math.max(0, Number(value)||0);
+function setImpFactWeek(locId, w, sizeKey, value, kind){
+  const PW = kind==="ext" ? "extFw" : "impFw", PT = kind==="ext" ? "extF" : "impF";
+  const i = state.inputs[locId], wk = PW+w+"_"+sizeKey, tk = PT+sizeKey, nv = Math.max(0, Number(value)||0);
   i[tk] = Math.max(0, (i[tk]||0) + nv - (i[wk]||0)); i[wk] = nv; saveAndRender();
 }
 function setStockNow(locId, sizeKey, value){
@@ -952,18 +1007,21 @@ function snowHtml(){
 }
 window.__iw = window.__iw || { open:false };
 function iwToggle(){ window.__iw.open = !window.__iw.open; render(); }
-function impFactWeeklyHtml(){
-  const head = '<div style="margin-top:14px"><button class="btn" onclick="iwToggle()">'+(window.__iw.open?"▾ Скрыть факт подхода по неделям":"▸ Факт подхода импорта по неделям")+'</button></div>';
-  if (!window.__iw.open) return head;
+function impFactWeeklyHtml(kind){
+  const ext = kind==="ext", PW = ext?"extFw":"impFw", PT = ext?"extF":"impF", NK = ext?"ew":"iw", HK = ext?"hew_":"hiw_", OPN = ext?"ewToggle()":"iwToggle()", ST = ext?window.__ew:window.__iw;
+  const head = '<div style="margin-top:14px"><button class="btn" onclick="'+OPN+'">'+(ST.open?"▾ Скрыть ввод по неделям":(ext?"▸ Факт сторонней выдачи по неделям":"▸ Факт подхода импорта по неделям"))+'</button></div>';
+  if (!ST.open) return head;
   const rows = LOCATIONS.map(l=>{
     const i = state.inputs[l.id]; let s20=0, s40=0;
-    const cells = FACT_WEEKS.map((_,w)=>{ s20 += i["impFw"+w+"_20"]||0; s40 += i["impFw"+w+"_40"]||0;
-      return '<td><div class="cell-pair">'+numField('iw-'+l.id+'-'+w+'-20', i["impFw"+w+"_20"]||0, "hiw_"+l.id+"_"+w+"_20")+numField('iw-'+l.id+'-'+w+'-40', i["impFw"+w+"_40"]||0, "hiw_"+l.id+"_"+w+"_40")+'</div></td>'; }).join("");
-    return '<tr><td class="loc-name">'+l.name+'</td>'+cells+'<td class="num-cell muted">20\': '+fmt((i.impF20||0)-s20)+'<br>40\': '+fmt((i.impF40||0)-s40)+'</td><td class="num-cell" style="font-weight:600">'+fmt((i.impF20||0)+(i.impF40||0))+' шт</td></tr>';
+    const cells = FACT_WEEKS.map((_,w)=>{ s20 += i[PW+w+"_20"]||0; s40 += i[PW+w+"_40"]||0;
+      return '<td><div class="cell-pair">'+numField(NK+'-'+l.id+'-'+w+'-20', i[PW+w+"_20"]||0, HK+l.id+"_"+w+"_20")+numField(NK+'-'+l.id+'-'+w+'-40', i[PW+w+"_40"]||0, HK+l.id+"_"+w+"_40")+'</div></td>'; }).join("");
+    return '<tr><td class="loc-name">'+l.name+'</td>'+cells+'<td class="num-cell muted">20\': '+fmt((i[PT+"20"]||0)-s20)+'<br>40\': '+fmt((i[PT+"40"]||0)-s40)+'</td><td class="num-cell" style="font-weight:600">'+fmt((i[PT+"20"]||0)+(i[PT+"40"]||0))+' шт</td></tr>';
   }).join("");
   return head+'<p class="panel-sub" style="margin-top:8px">Вносите факт подхода за неделю: итог месяца («Факт подхода» выше) пересчитается сам. Недели по числам месяца. «Без недели» — то, что внесено сразу итогом.</p>'+
     '<div style="overflow-x:auto"><table><thead><tr><th>Локация</th>'+FACT_WEEKS.map(x=>'<th>'+x+'<div class="dept-sub">20\' / 40\', шт</div></th>').join("")+'<th>Без недели</th><th>Итого</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
+window.__ew = window.__ew || { open:false };
+function ewToggle(){ window.__ew.open = !window.__ew.open; render(); }
 function fwToggle(){ window.__fw.open = !window.__fw.open; render(); }
 function fwDept(d){ window.__fw.dept = d; render(); }
 function factWeeklyHtml(){
@@ -1312,21 +1370,24 @@ function flowBarHtml(inputs, plan, loc){
 }
 
 // подход импорта: план и факт сдачи по локациям (20'+40')
-function importStatsCtx(inputs){
-  const rows=[]; let p=0,f=0,p20=0,p40=0,f20=0,f40=0;
+function importStatsCtx(inputs, kind){
+  const K = kind==="ext" ? "ext" : "imp", KF = kind==="ext" ? "extF" : "impF";
+  const rows=[]; let p=0,f=0,p20=0,p40=0,f20=0,f40=0, dom=0;
   LOCATIONS.forEach(l=>{ const i=(inputs&&inputs[l.id])||{};
-    const a20=(i.imp20||0)+domInFor(i,"c20"),a40=(i.imp40||0)+domInFor(i,"c40"),b20=i.impF20||0,b40=i.impF40||0;
-    rows.push({ id:l.id, name:l.name, p:a20+a40, f:b20+b40 });
+    const a20=i[K+"20"]||0,a40=i[K+"40"]||0,b20=i[KF+"20"]||0,b40=i[KF+"40"]||0;
+    const d = (i.dom20!==undefined||i.dom40!==undefined) ? (Number(i.dom20)||0)+(Number(i.dom40)||0) : domInFor(i,"c20")+domInFor(i,"c40");
+    dom += d;
+    rows.push({ id:l.id, name:l.name, p:a20+a40, f:b20+b40, dom:d });
     p20+=a20; p40+=a40; f20+=b20; f40+=b40; });
   p=p20+p40; f=f20+f40;
-  return { rows, p, f, p20, p40, f20, f40, r: p>0 ? f/p : null };
+  return { rows, p, f, p20, p40, f20, f40, dom, r: p>0 ? f/p : null };
 }
-function importPanelHtml(inputs){
-  const st = importStatsCtx(inputs), cl = r=> r===null ? "var(--ink)" : (r>=1 ? "var(--ok)" : "var(--danger)");
+function importPanelHtml(inputs, kind){
+  const isExt = kind==="ext", TT = isExt ? "Сторонняя выдача Китай → РФ" : "Подход импорта", st = importStatsCtx(inputs, kind), cl = r=> r===null ? "var(--ink)" : (r>=1 ? "var(--ok)" : "var(--danger)");
   const small = (lb,v,col)=>'<div style="min-width:110px"><div class="muted" style="font-size:11px">'+lb+'</div><div style="font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;'+(col?'color:'+col:'')+'">'+v+'</div></div>';
   let body;
   if (st.p===0 && st.f===0) {
-    body = '<p class="muted" style="font-size:12.5px;margin:6px 0 0">План и факт сдачи импорта не внесены. Вносятся на вкладке «Ввод данных», блок «Сдача импорта».</p>';
+    body = '<p class="muted" style="font-size:12.5px;margin:6px 0 0">План и факт '+(isExt?'сторонней выдачи':'сдачи импорта')+' не внесены. Вносятся на вкладке «Сток+Подход», блок «Подход, ремонт».</p>';
   } else {
     const rows = st.rows.filter(x=>x.p>0||x.f>0);
     const chart = svgBars(rows.map(x=>x.name.length>9?x.name.slice(0,8)+"…":x.name), [
@@ -1338,15 +1399,16 @@ function importPanelHtml(inputs){
       '<div style="max-width:440px">'+chart+'<div class="muted" style="font-size:11px">серый — план сдачи, зелёный — факт, шт</div></div>'+
       '<table><thead><tr><th>Локация</th><th>План, шт</th><th>Факт, шт</th><th>%</th></tr></thead><tbody>'+trs+'</tbody></table></div>';
   }
-  return '<div class="panel"><p class="panel-title">Подход импорта: план и факт сдачи</p>'+
-    expl('сколько контейнеров импорта планировали сдать на локации и сколько сдали на самом деле.','Процент сдачи используется для расчёта ресурса и прогноза подхода. Данные вносятся на «Вводе данных».')+
-    '<div style="display:flex;gap:22px;flex-wrap:wrap">'+small("План сдачи, шт",fmt(st.p))+small("Факт сдачи, шт",fmt(st.f))+small("Выполнение",st.r===null?"—":Math.round(st.r*100)+"%",cl(st.r))+small("20' план / факт",fmt(st.p20)+" / "+fmt(st.f20))+small("40' план / факт",fmt(st.p40)+" / "+fmt(st.f40))+'</div>'+body+'</div>';
+  return '<div class="panel"><p class="panel-title">'+TT+': план и факт сдачи</p>'+
+    expl(isExt ? 'сколько контейнеров сторонней выдачи из Китая на РФ планировали получить на локации и сколько получили на самом деле.' : 'сколько контейнеров импорта планировали сдать на локации и сколько сдали на самом деле.',
+      (isExt ? 'Считается отдельно от импорта, но в расчёт ресурса идёт так же: через % сдачи и ремонт. ' : 'Внутрироссийские перемещения сюда не входят: они идут только в общий подход для плана эвакуации. ')+'Данные вносятся на «Сток+Подход».')+
+    '<div style="display:flex;gap:22px;flex-wrap:wrap">'+small("План сдачи, шт",fmt(st.p))+small("Факт сдачи, шт",fmt(st.f))+small("Выполнение",st.r===null?"—":Math.round(st.r*100)+"%",cl(st.r))+small("20' план / факт",fmt(st.p20)+" / "+fmt(st.f20))+small("40' план / факт",fmt(st.p40)+" / "+fmt(st.f40))+(!isExt && st.dom ? small("Перемещения РФ (в общем подходе), шт",fmt(st.dom)) : '')+'</div>'+body+'</div>';
 }
 // % сдачи по истории: факт подхода импорта / план за закрытые месяцы (по локации, 20'+40').
 function autoAccFor(locId){
   let P=0,F=0;
   (state.archive||[]).forEach(a=>{ const i=a.inputs&&a.inputs[locId]; if(!i) return;
-    const p=(i.imp20||0)+(i.imp40||0), f=(i.impF20||0)+(i.impF40||0);
+    const p=(i.imp20||0)+(i.imp40||0)+(i.ext20||0)+(i.ext40||0), f=(i.impF20||0)+(i.impF40||0)+(i.extF20||0)+(i.extF40||0);
     if (p>0 && f>0){ P+=p; F+=f; } });
   return P>0 ? Math.round(F/P*100) : null;
 }
@@ -1381,7 +1443,7 @@ function domPanelHtml(){
   const byTo = {}; list.forEach(r=>{ if (!r||r.from===r.to) return; const t = byTo[r.to] = byTo[r.to]||{c20:0,c40:0}; t.c20 += Number(r.c20)||0; t.c40 += Number(r.c40)||0; });
   const sum = Object.keys(byTo).map(id=>{ const l = LOCATIONS.find(x=>x.id===id); return (l?l.name:id)+': 20\' '+fmt(byTo[id].c20)+' · 40\' '+fmt(byTo[id].c40); }).join(' &nbsp;|&nbsp; ');
   return '<div class="panel"><p class="panel-title">Внутрироссийские перемещения (план)</p>'+
-    expl('отправки между локациями внутри России, например Москва → Новосибирск. У получателя это плановый подход.','Вносит Внутрироссийский отдел: откуда, куда, сколько 20\' и 40\'. Плановый подход получателя = подход импорта + перемещения, и считается так же: с % сдачи и ремонтом, в распределение идёт только «доступно». Сток отправителя программа не уменьшает — его корректируют вручную. Факт отдельно не вносится: он входит в общий «Факт подхода» в блоке выше. При закрытии месяца перемещения уходят в архив вместе с планом подхода и обнуляются.')+
+    expl('отправки между локациями внутри России, например Москва → Новосибирск. У получателя это плановый подход.','Вносит Внутрироссийский отдел: откуда, куда, сколько 20\' и 40\'. Плановый подход получателя = импорт + сторонняя выдача + перемещения, и считается так же: с % сдачи и ремонтом, в распределение идёт только «доступно». Сток отправителя программа не уменьшает — его корректируют вручную. Факт по перемещениям не вносится, и они не влияют на % выполнения импорта и сторонней выдачи: только на общий подход для плана эвакуации. При закрытии месяца перемещения уходят в архив вместе с планом подхода и обнуляются.')+
     (list.length ? '<table><thead><tr><th>Откуда</th><th>Куда</th><th>20\', шт</th><th>40\', шт</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>' : '<p class="muted" style="font-size:12.5px;margin:6px 0">Перемещений пока нет.</p>')+
     (sum ? '<p class="panel-sub" style="margin-top:8px"><b>Плановый подход по получателям:</b> '+sum+'</p>' : '')+
     (ro ? '<p class="panel-sub">Только просмотр: вносит Внутрироссийский отдел.</p>' : '<div class="adm-actions" style="margin-top:8px"><button class="btn btn-primary" onclick="domAdd()">+ Добавить перемещение</button></div>')+'</div>';
@@ -1399,16 +1461,20 @@ function renderRepairPanel(){
       '<td>'+numField('imp40-'+l.id, i.imp40, "h_"+l.id+"_imp40")+'</td>'+
       '<td>'+numField('impf20-'+l.id, i.impF20||0, "h_"+l.id+"_impF20")+'</td>'+
       '<td>'+numField('impf40-'+l.id, i.impF40||0, "h_"+l.id+"_impF40")+'</td>'+
+      '<td>'+numField('ext20-'+l.id, i.ext20||0, "h_"+l.id+"_ext20")+'</td>'+
+      '<td>'+numField('ext40-'+l.id, i.ext40||0, "h_"+l.id+"_ext40")+'</td>'+
+      '<td>'+numField('extf20-'+l.id, i.extF20||0, "h_"+l.id+"_extF20")+'</td>'+
+      '<td>'+numField('extf40-'+l.id, i.extF40||0, "h_"+l.id+"_extF40")+'</td>'+
       (i.accAuto ? '<td class="num-cell">'+i.acc+'%<div class="teu-hint">авто по истории</div></td>'
                  : '<td>'+numField('acc-'+l.id, i.acc===undefined?100:i.acc, "h_"+l.id+"_acc")+'<div class="teu-hint">нет истории — вручную</div></td>')+
       '<td>'+numField('rep-'+l.id, i.rep||0, "h_"+l.id+"_rep")+'</td>'+
       '<td>'+numField('days-'+l.id, i.days||0, "h_"+l.id+"_days")+'</td>'+
       '<td class="num-cell">'+info+'</td></tr>';
   }).join("");
-  return '<div class="panel"><p class="panel-title">Сдача импорта и ремонт (необязательно)</p>'+
+  return '<div class="panel"><p class="panel-title">Подход: импорт, сторонняя выдача и ремонт (необязательно)</p>'+
     expl('Подход импорта прибавляется к стоку не целиком: приедет только часть, а часть приехавшего уйдёт в ремонт и в выдачу не годится, пока не отремонтируется.',
-      'В «Сток» выше вносите только текущий сток. Здесь — план подхода импорта на месяц (шт) и один раз на локацию: % в ремонт и средний срок ремонта (дней); % сдачи вручную нужен только пока нет истории. Сдача считается равномерной по месяцу: контейнеры, пришедшие в последние «срок» дней, не успевают и переходят в следующий месяц. Факт подхода вносите по мере прихода; при закрытии месяца он попадает в историю, и % сдачи считается сам (факт ÷ план за закрытые месяцы). К стоку прибавляется весь подход, а в распределение идёт только «доступно». Пример: 1000 × 70% × 50% ремонта, 20 дней → доступно 467, не доехало 300, в ремонте на след. месяц 233. Пусто или 0 — расчёт не меняется. Настройки (%, дни) переносятся в новый месяц, подход обнуляется.')+
-    '<table><thead><tr><th>Локация</th><th>План подхода 20\', шт</th><th>План подхода 40\', шт</th><th>Факт подхода 20\', шт</th><th>Факт подхода 40\', шт</th><th>% сдачи</th><th>% в ремонт</th><th>Срок ремонта, дн</th><th>Доступно из подхода</th></tr></thead><tbody>'+rows+'</tbody></table>'+impFactWeeklyHtml()+'</div>';
+      'В «Сток» выше вносите только текущий сток. Здесь — план и факт подхода по двум источникам: «Импорт» и «Сторонняя выдача Китай → РФ» (шт), у каждого своя статистика выполнения. Внутрироссийские перемещения вносятся ниже только планом и в % выполнения не входят, но в общий подход для плана эвакуации попадают. Оба источника проходят через % сдачи и ремонт одинаково. Дальше — план подхода на месяц (шт) и один раз на локацию: % в ремонт и средний срок ремонта (дней); % сдачи вручную нужен только пока нет истории. Сдача считается равномерной по месяцу: контейнеры, пришедшие в последние «срок» дней, не успевают и переходят в следующий месяц. Факт подхода вносите по мере прихода; при закрытии месяца он попадает в историю, и % сдачи считается сам (факт ÷ план за закрытые месяцы). К стоку прибавляется весь подход, а в распределение идёт только «доступно». Пример: 1000 × 70% × 50% ремонта, 20 дней → доступно 467, не доехало 300, в ремонте на след. месяц 233. Пусто или 0 — расчёт не меняется. Настройки (%, дни) переносятся в новый месяц, подход обнуляется.')+
+    '<div style="overflow-x:auto"><table><thead><tr><th rowspan="2">Локация</th><th colspan="4" class="grp grp-imp">Импорт, шт</th><th colspan="4" class="grp grp-ext">Сторонняя выдача Китай → РФ, шт</th><th rowspan="2">% сдачи</th><th rowspan="2">% в ремонт</th><th rowspan="2">Срок ремонта, дн</th><th rowspan="2">Доступно из подхода</th></tr><tr><th>План 20\'</th><th>План 40\'</th><th>Факт 20\'</th><th>Факт 40\'</th><th>План 20\'</th><th>План 40\'</th><th>Факт 20\'</th><th>Факт 40\'</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+impFactWeeklyHtml()+impFactWeeklyHtml("ext")+'</div>';
 }
 function renderInputTab(){
   let rows = LOCATIONS.map(l=>{
@@ -2035,7 +2101,7 @@ function renderDashboardTab(ctx){
     '<div class="panel"><p class="panel-title">По департаментам</p>'+expl('сколько контейнеров каждый департамент вывез из запланированного за '+monthLabel.toLowerCase()+'.',
           'в карточке — процент выполнения и «вывезено из плана» в штуках: зелёный — план выполнен, красный — нет. На столбцах серый — план, синий — факт; синий ниже серого — недовывоз. Наведите на столбец — точные числа.')+
     deptKpi+'<div style="margin-top:18px">'+bars+'</div></div>'+
-    importPanelHtml(inputs)+
+    importPanelHtml(inputs)+importPanelHtml(inputs,"ext")+
     stockPanel+
     matrixPanel+
     sharesPanel+
@@ -2061,7 +2127,11 @@ function renderArchiveEditForm(idx, a){
       '<td>'+numField('aedit-'+idx+'-imp20-'+l.id, i.imp20||0, hn('imp20'))+'</td>'+
       '<td>'+numField('aedit-'+idx+'-imp40-'+l.id, i.imp40||0, hn('imp40'))+'</td>'+
       '<td>'+numField('aedit-'+idx+'-impF20-'+l.id, i.impF20||0, hn('impF20'))+'</td>'+
-      '<td>'+numField('aedit-'+idx+'-impF40-'+l.id, i.impF40||0, hn('impF40'))+'</td></tr>';
+      '<td>'+numField('aedit-'+idx+'-impF40-'+l.id, i.impF40||0, hn('impF40'))+'</td>'+
+      '<td>'+numField('aedit-'+idx+'-ext20-'+l.id, i.ext20||0, hn('ext20'))+'</td>'+
+      '<td>'+numField('aedit-'+idx+'-ext40-'+l.id, i.ext40||0, hn('ext40'))+'</td>'+
+      '<td>'+numField('aedit-'+idx+'-extF20-'+l.id, i.extF20||0, hn('extF20'))+'</td>'+
+      '<td>'+numField('aedit-'+idx+'-extF40-'+l.id, i.extF40||0, hn('extF40'))+'</td></tr>';
   }).join("");
   const deptHead = DIRECTIONS.map(d=>'<th>'+d.label+'<div class="dept-sub">20\' / 40\'</div></th>').join("");
   const planRows = LOCATIONS.map(l=>{
@@ -2127,7 +2197,7 @@ function renderArchiveEditForm(idx, a){
 
   return '<div class="section-note" style="margin-bottom:16px">Правки касаются только месяца «'+a.label+'». План учитывается ровно таким, как вписан — без автораспределения остатка, процент выполнения = факт ÷ вписанный план.</div>'+
     '<p class="panel-title" style="font-size:13px">Ресурс и норма</p>'+
-    '<table style="margin-bottom:18px"><thead><tr><th>Локация</th><th>Ресурс 20\'</th><th>Ресурс 40\'</th><th>Норма 20\'</th><th>Норма 40\'</th><th>План подхода 20\'</th><th>План подхода 40\'</th><th>Факт подхода 20\'</th><th>Факт подхода 40\'</th></tr></thead><tbody>'+inputRows+'</tbody></table>'+
+    '<table style="margin-bottom:18px"><thead><tr><th>Локация</th><th>Ресурс 20\'</th><th>Ресурс 40\'</th><th>Норма 20\'</th><th>Норма 40\'</th><th>План подхода 20\'</th><th>План подхода 40\'</th><th>Факт подхода 20\'</th><th>Факт подхода 40\'</th><th>Сторонняя, план 20\'</th><th>Сторонняя, план 40\'</th><th>Сторонняя, факт 20\'</th><th>Сторонняя, факт 40\'</th></tr></thead><tbody>'+inputRows+'</tbody></table>'+
     '<p class="panel-title" style="font-size:13px">План по департаментам — итоговый, с распределённым излишком</p>'+
     '<p class="panel-sub">Цифра в поле — это весь план департамента, излишек в неё уже включён. Вписываете новую — она и становится планом, сверху ничего не добавляется.</p>'+
     '<table style="margin-bottom:18px"><thead><tr><th>Локация</th>'+deptHead+'</tr></thead><tbody>'+planRows+planTotRow+'</tbody></table>'+
@@ -2941,8 +3011,8 @@ function render(){
 
 // per-field handlers
 LOCATIONS.forEach(l=>{
-  ["20","40"].forEach(sz=>{ window["hsn_"+l.id+"_"+sz] = v=>setStockNow(l.id,sz,v); for (let w=0; w<5; w++) window["hiw_"+l.id+"_"+w+"_"+sz] = v=>setImpFactWeek(l.id,w,sz,v); });
-  ["resource20","resource40","norm20","norm40","imp20","imp40","impF20","impF40","acc","rep","days"].forEach(field=>{
+  ["20","40"].forEach(sz=>{ window["hsn_"+l.id+"_"+sz] = v=>setStockNow(l.id,sz,v); for (let w=0; w<5; w++){ window["hiw_"+l.id+"_"+w+"_"+sz] = v=>setImpFactWeek(l.id,w,sz,v); window["hew_"+l.id+"_"+w+"_"+sz] = v=>setImpFactWeek(l.id,w,sz,v,"ext"); } });
+  ["resource20","resource40","norm20","norm40","imp20","imp40","impF20","impF40","ext20","ext40","extF20","extF40","acc","rep","days"].forEach(field=>{
     window["h_"+l.id+"_"+field] = (v)=> setInputField(l.id, field, v);
   });
   DIRECTIONS.forEach(d=>{
@@ -3017,7 +3087,7 @@ const DEFAULT_PERMS = {
   rail:["routes","trainsCfg","next_routes"],
   expl:["fact_expl","import_fact","stock","next_expl","next_stock"],
 };
-const IMP_FIELDS = ["imp20","imp40","impF20","impF40"]; for (let i=0;i<5;i++) IMP_FIELDS.push("impFw"+i+"_20","impFw"+i+"_40");
+const IMP_FIELDS = ["imp20","imp40","impF20","impF40","ext20","ext40","extF20","extF40"]; for (let i=0;i<5;i++) IMP_FIELDS.push("impFw"+i+"_20","impFw"+i+"_40","extFw"+i+"_20","extFw"+i+"_40");
 const META_EXCL = new Set(["reasons","tab","forecastView","inputs","routes","plan","fact","distributionShares","capacitySelection","capacityTeu","planningHorizon","forecastLog","forecastInflow","archive","next","domestic"]);
 
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -3052,7 +3122,7 @@ function docsFromState(){
     const st = {}, nm = {}; LOCATIONS.forEach(l=>{ const r = inp[l.id]||{}; const a = {}, b = {};
       ["resource20","resource40","adj20","adj40"].forEach(k=>{ if (r[k]!==undefined) a[k] = Number(r[k])||0; }); ["norm20","norm40"].forEach(k=>{ if (r[k]!==undefined) b[k] = Number(r[k])||0; });
       if (Object.keys(a).length) st[l.id] = a; if (Object.keys(b).length) nm[l.id] = b; });
-    d.next_stock = st; d.next_norm = nm; d.next_routes = clone(rt); d.domestic = { rows: Array.isArray(state.domestic) ? state.domestic : [] }; }
+    d.next_stock = st; d.next_norm = nm; d.next_routes = clone(rt); if ((state.next||{}).routesSh && Object.keys(state.next.routesSh).length) d.next_routes.__sh = clone(state.next.routesSh); d.domestic = { rows: Array.isArray(state.domestic) ? state.domestic : [] }; }
   const meta = {}; Object.keys(state).forEach(k=>{ if(!META_EXCL.has(k)) meta[k]=state[k]; });
   d.meta = meta;
   (state.archive||[]).forEach((a,i)=>{ d["a"+String(i).padStart(3,"0")] = a; });
@@ -3084,7 +3154,7 @@ function applyDocs(map){
       ["vnutriros","export","expl"].forEach(k=>{ const m = map["next_"+k]; if (m===undefined) return; if (k==="vnutriros") { if (Array.isArray(m.__dom)) n.dom = clone(m.__dom); else delete n.dom; } LOCATIONS.forEach(l=>{ n.plan[l.id] = n.plan[l.id]||{}; if (m[l.id]) n.plan[l.id][k] = clone(m[l.id]); else delete n.plan[l.id][k]; }); });
       if (has("next_stock")) LOCATIONS.forEach(l=>{ const r = n.inputs[l.id] = n.inputs[l.id]||{}; ["resource20","resource40","adj20","adj40"].forEach(k=>delete r[k]); Object.assign(r, clone(map.next_stock[l.id]||{})); });
       if (has("next_norm")) LOCATIONS.forEach(l=>{ const r = n.inputs[l.id] = n.inputs[l.id]||{}; ["norm20","norm40"].forEach(k=>delete r[k]); Object.assign(r, clone(map.next_norm[l.id]||{})); });
-      if (has("next_routes")) n.routes = clone(map.next_routes);
+      if (has("next_routes")) { n.routes = clone(map.next_routes); if (n.routes.__sh) n.routesSh = n.routes.__sh; else delete n.routesSh; delete n.routes.__sh; }
     }
     if (map.domestic) state.domestic = clone(map.domestic.rows||[]); }
   if (map.shares) state.distributionShares = clone(map.shares);
@@ -3399,10 +3469,10 @@ function areaOfKey(k){
   if (/^ck-\d+$/.test(k)) return "meta";
   if (/^(res20|res40)-/.test(k)) return "stock";
   if (/^snow(20|40)-/.test(k)) return "stock_now";
-  if (/^iw-/.test(k)) return "import_factw";
+  if (/^(iw|ew)-/.test(k)) return "import_factw";
   if (/^(norm20|norm40|acc|rep|days)-/.test(k)) return "inputs_other";
-  if (/^(imp20|imp40)-/.test(k)) return "import_plan";
-  if (/^(impf20|impf40)-/.test(k)) return "import_fact";
+  if (/^(imp20|imp40|ext20|ext40)-/.test(k)) return "import_plan";
+  if (/^(impf20|impf40|extf20|extf40)-/.test(k)) return "import_fact";
   if ((m = k.match(/^plan(?:20|40)-[a-z]+-(\w+)$/))) return "plan_"+m[1];
   if ((m = k.match(/^fact(?:20|40)-[a-z]+-(\w+)$/))) return "fact_"+m[1];
   if ((m = k.match(/^fw-[a-z]+-(\w+)-\d-c\d\d$/))) return "fact_"+m[1];
@@ -3825,7 +3895,7 @@ function reportData(sel){
   sum.push([{v:"Департамент",b:1},{v:"План, шт",b:1},{v:"Факт, шт",b:1},{v:"% выполнения",b:1}]);
   DIRECTIONS.forEach(d=>sum.push([d.label, t.planByDir[d.key], t.factByDir[d.key], pctCell(t.factByDir[d.key], t.planByDir[d.key])]));
   sum.push([""]); sum.push(["Поезда: план / факт, шт", rt.plan, rt.fact, pctCell(rt.fact, rt.plan)]);
-  { const im = importStatsCtx(inputs); sum.push(["Сдача импорта: план / факт, шт", im.p, im.f, pctCell(im.f, im.p)]); }
+  { const im = importStatsCtx(inputs); sum.push(["Сдача импорта: план / факт, шт", im.p, im.f, pctCell(im.f, im.p)]); const ex = importStatsCtx(inputs,"ext"); sum.push(["Сторонняя выдача Китай→РФ: план / факт, шт", ex.p, ex.f, pctCell(ex.f, ex.p)]); if (im.dom) sum.push(["Перемещения внутри РФ (в общем подходе), шт", im.dom]); }
   sh.push({ name:"Итоги", rows:sum, widths:[34,16,16,16] });
   const hd = [{v:"Локация",b:1},{v:"Ресурс 20'",b:1},{v:"Ресурс 40'",b:1},{v:"Норма 20'",b:1},{v:"Норма 40'",b:1},{v:"Излишек 20'",b:1},{v:"Излишек 40'",b:1}];
   DIRECTIONS.forEach(d=>{ hd.push({v:"План "+d.label,b:1}); hd.push({v:"Факт "+d.label,b:1}); });
@@ -3974,9 +4044,15 @@ async function loadAdminExtras(){
 async function mailSave(quiet){
   const g = id=>document.getElementById(id), body = {
     enabled:g("mc_enabled").checked, host:g("mc_host").value, port:g("mc_port").value, mode:g("mc_mode").value, user:g("mc_user").value, from:g("mc_from").value, siteUrl:g("mc_site").value, weeklyDay:g("mc_weeklyDay").value,
+    dataRemind:{ days:g("dr_days").value, hour:g("dr_hour").value, tz:g("dr_tz").value, storage:{user:g("dr_storage").value}, dropoff:{user:g("dr_dropoff").value} },
     evReady:true, evAll:true, evClosed:true, evRemind:true, evWeekly:true, evCloseRpt:true, evPlans:true };
   if (g("mc_pass").value) body.pass = g("mc_pass").value;
   try { await api("PUT","/api/mail",body); if (!quiet) { ONLINE.mailMsg = { ok:true, text:"Настройки почты сохранены." }; await loadAdminExtras(); render(); } } catch(e){ ONLINE.mailMsg = { ok:false, text:"Не удалось сохранить: "+((e&&e.message)||e) }; if (quiet) throw e; render(); }
+}
+async function drNow(kind){
+  try { await mailSave(true); await api("POST","/api/mail/dataremind",{ kind }); ONLINE.mailMsg = { ok:true, text:"Напоминание отправлено." }; }
+  catch(e){ ONLINE.mailMsg = { ok:false, text:"Не получилось: "+((e&&e.message)||e) }; }
+  await loadAdminExtras(); render();
 }
 async function mailReportNow(type){
   try { await mailSave(true); const r = await api("POST","/api/mail/report",{ type }); ONLINE.mailMsg = { ok:true, text:"Отчёт отправлен: "+((r&&r.to)||[]).join(", ") }; }
@@ -4042,6 +4118,16 @@ function adminExtraHtml(){
     '<label class="auth-chk" style="margin:0"><input type="checkbox" id="mc_enabled"'+chk("enabled")+'> <b>Отправлять уведомления</b></label>'+
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="auth-l" for="mc_weeklyDay" style="margin:0">Недельный отчёт отправлять в</label><select class="fld fld-sm" id="mc_weeklyDay" style="width:auto">'+["понедельник","вторник","среду","четверг","пятницу","субботу","воскресенье"].map((n,i)=>'<option value="'+(i+1)+'"'+(((c.weeklyDay||1)===i+1)?' selected':'')+'>'+n+'</option>').join("")+'</select><span class="muted" style="font-size:12px">в 9:00 по Москве</span></div>'+
     '</div>'+
+    (()=>{ const d = c.dataRemind||{days:[1,5],hour:9,tz:10,storage:{user:""},dropoff:{user:""}}, us = Object.keys(ONLINE.users).map(id=>({id,...ONLINE.users[id]})).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru")),
+        opt = k=>'<option value="">— не выбран —</option>'+us.map(u=>'<option value="'+u.id+'"'+(((d[k]||{}).user===u.id)?' selected':'')+'>'+esc(u.name)+(u.email?'':' (нет e-mail)')+'</option>').join("");
+      return '<div style="margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft)"><b>Напоминания о внесении данных</b>'+
+        '<div class="muted" style="font-size:12px;margin:4px 0 10px">Письмо уходит выбранному сотруднику в указанные дни месяца, отдельно по «Хранению» и по «Дроп-офф». Нужен включённый «Отправлять уведомления» и e-mail у сотрудника.</div>'+
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">'+
+        '<div><label class="auth-l" for="dr_storage">Хранение — кому</label><select class="fld" id="dr_storage">'+opt("storage")+'</select><button class="btn" style="margin-top:6px;padding:3px 9px;font-size:11px" onclick="drNow(\'storage\')">Отправить сейчас</button></div>'+
+        '<div><label class="auth-l" for="dr_dropoff">Дроп-офф — кому</label><select class="fld" id="dr_dropoff">'+opt("dropoff")+'</select><button class="btn" style="margin-top:6px;padding:3px 9px;font-size:11px" onclick="drNow(\'dropoff\')">Отправить сейчас</button></div>'+
+        '<div><label class="auth-l" for="dr_days">Дни месяца (через запятую)</label><input class="fld" id="dr_days" value="'+esc((d.days||[1,5]).join(", "))+'"></div>'+
+        '<div><label class="auth-l" for="dr_hour">Время, час</label><input class="fld" id="dr_hour" type="number" min="0" max="23" value="'+esc(d.hour===undefined?9:d.hour)+'"></div>'+
+        '<div><label class="auth-l" for="dr_tz">Часовой пояс</label><select class="fld" id="dr_tz">'+[[2,"Калининград (+2)"],[3,"Москва (+3)"],[5,"Екатеринбург (+5)"],[7,"Красноярск (+7)"],[9,"Якутск (+9)"],[10,"Владивосток (+10)"]].map(([v,n])=>'<option value="'+v+'"'+((d.tz===undefined?10:d.tz)===v?' selected':'')+'>'+n+'</option>').join("")+'</select></div></div></div>'; })()+
     (ONLINE.mailMsg ? '<div class="adm-warn" style="margin:0 0 10px;'+(ONLINE.mailMsg.ok?'':'background:#FBECEC;border-color:#E3A9AA')+'">'+esc(ONLINE.mailMsg.text)+'</div>' : '')+'<div class="adm-actions"><button class="btn btn-primary" onclick="mailSave()">Сохранить</button></div>'+
     '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;font-size:13px">Проверка отправки</summary><div class="adm-actions" style="margin-top:8px"><input class="fld fld-sm" id="mc_test" type="email" placeholder="e-mail для проверки"> <button class="btn" onclick="mailTest()">Отправить тест</button> <button class="btn" onclick="mailReportNow(\'weekly\')">Недельный отчёт сейчас</button> <button class="btn" onclick="mailReportNow(\'close\')">Отчёт последнего месяца</button> <button class="btn" onclick="mailReportNow(\'plans\')">Отчёт по планам</button></div></details>'+
     ((ONLINE.mailLog||[]).length ? '<table style="margin-top:12px"><thead><tr><th>Когда</th><th>Кому</th><th>Тема</th><th>Результат</th></tr></thead><tbody>'+ONLINE.mailLog.slice(0,8).map(m=>'<tr><td>'+fmtTime(m.t)+'</td><td>'+esc(m.to)+'</td><td>'+esc(m.s)+'</td><td>'+(m.ok?'отправлено':'<span style="color:var(--danger)">'+esc(m.err||"ошибка")+'</span>')+'</td></tr>').join("")+'</tbody></table>' : '');
@@ -4141,7 +4227,7 @@ function groupedLogHtml(){
     (groups.length > shown.length ? '<div style="margin-top:8px"><button class="btn" onclick="ONLINE.logLimit+=25;render()">Показать ещё ('+(groups.length-shown.length)+')</button></div>' : '')+'</div>';
 }
 async function loadHistory(){ try { const r = await api("GET","/api/history"); ONLINE.hist = r.rows||[]; if (state.tab==="admin") scheduleRender(); } catch(e){} }
-const CELL_FIELDS = { resource20:"Ресурс 20'", resource40:"Ресурс 40'", norm20:"Норма 20'", norm40:"Норма 40'", acc:"% сдачи", rep:"% ремонта", days:"Срок ремонта, дн", imp20:"Подход импорта, план 20'", imp40:"Подход импорта, план 40'", impF20:"Подход импорта, факт 20'", impF40:"Подход импорта, факт 40'", stockNow20:"Актуальный сток 20'", stockNow40:"Актуальный сток 40'", impFw0_20:"Факт подхода, неделя 1, 20'", impFw0_40:"Факт подхода, неделя 1, 40'", impFw1_20:"Факт подхода, неделя 2, 20'", impFw1_40:"Факт подхода, неделя 2, 40'", impFw2_20:"Факт подхода, неделя 3, 20'", impFw2_40:"Факт подхода, неделя 3, 40'", impFw3_20:"Факт подхода, неделя 4, 20'", impFw3_40:"Факт подхода, неделя 4, 40'", impFw4_20:"Факт подхода, неделя 5, 20'", impFw4_40:"Факт подхода, неделя 5, 40'",
+const CELL_FIELDS = { resource20:"Ресурс 20'", resource40:"Ресурс 40'", norm20:"Норма 20'", norm40:"Норма 40'", acc:"% сдачи", rep:"% ремонта", days:"Срок ремонта, дн", imp20:"Подход импорта, план 20'", imp40:"Подход импорта, план 40'", impF20:"Подход импорта, факт 20'", impF40:"Подход импорта, факт 40'", ext20:"Сторонняя выдача, план 20'", ext40:"Сторонняя выдача, план 40'", extF20:"Сторонняя выдача, факт 20'", extF40:"Сторонняя выдача, факт 40'", stockNow20:"Актуальный сток 20'", stockNow40:"Актуальный сток 40'", impFw0_20:"Факт подхода, неделя 1, 20'", impFw0_40:"Факт подхода, неделя 1, 40'", impFw1_20:"Факт подхода, неделя 2, 20'", impFw1_40:"Факт подхода, неделя 2, 40'", impFw2_20:"Факт подхода, неделя 3, 20'", impFw2_40:"Факт подхода, неделя 3, 40'", impFw3_20:"Факт подхода, неделя 4, 20'", impFw3_40:"Факт подхода, неделя 4, 40'", impFw4_20:"Факт подхода, неделя 5, 20'", impFw4_40:"Факт подхода, неделя 5, 40'",
   plan:"план", fact:"факт", teuPerTrain:"ТЕУ в поезде", limited:"лимитирующее", share20:"доля 20'", share40:"доля 40'", c20:"20'", c40:"40'" };
 function locName(id){ const l = LOCATIONS.find(x=>x.id===id); return l ? l.name : id; }
 function docLabel(doc){
@@ -4325,6 +4411,7 @@ function nextHasData(){ const n = state.next; if (!n) return false; let any=fals
   Object.values(n.inputs||{}).forEach(r=>Object.values(r||{}).forEach(v=>{ if (Number(v)) any=true; }));
   Object.values(n.plan||{}).forEach(r=>Object.values(r||{}).forEach(d=>Object.values(d||{}).forEach(v=>{ if (Number(v)) any=true; })));
   Object.values(n.routes||{}).forEach(v=>{ if (Number(v)) any=true; });
+  Object.values(n.routesSh||{}).forEach(o=>Object.values(o||{}).forEach(v=>{ if (Number(v)) any=true; }));
   if (Array.isArray(n.dom) && n.dom.some(r=>r&&(Number(r.c20)||Number(r.c40)))) any=true;
   return any; }
 function nextIntVal(val, neg){ const s = String(val).replace(neg?/[^0-9-]/g:/[^0-9]/g,""); const v = Math.round(Number(s)||0); return neg ? v : Math.max(0,v); }
@@ -4334,6 +4421,7 @@ function nextSet(loc, grp, a, b, val){
   else { n.plan = n.plan||{}; n.plan[loc] = n.plan[loc]||{}; n.plan[loc][a] = n.plan[loc][a]||{}; n.plan[loc][a][b] = nextIntVal(val); }
   persist(); nextRefreshCalc();
 }
+function nextSetShare(key, f, val){ const n = nextGet(); n.routesSh = n.routesSh||{}; n.routesSh[key] = n.routesSh[key]||{}; let v = String(val).replace(/,/g,".").replace(/[^0-9.]/g,""); const p = v.split("."); if (p.length>2) v = p[0]+"."+p.slice(1).join(""); if (v==="") delete n.routesSh[key][f]; else n.routesSh[key][f] = v; persist(); }
 function nextSetRoute(key, val){ const n = nextGet(); n.routes = n.routes||{}; n.routes[key] = nextIntVal(val); persist(); }
 function nextDomCan(){ return canWriteArea("next_vnutriros"); }
 function nextDomAdd(){ if (!nextDomCan()) return; const n = nextGet(); n.dom = n.dom||[]; n.dom.push({ from:LOCATIONS[0].id, to:(LOCATIONS[1]||LOCATIONS[0]).id, c20:0, c40:0 }); persist(); render(); }
@@ -4402,13 +4490,16 @@ function renderNextTab(){
     '<table class="nxt"><thead>'+planHead+'</thead><tbody>'+planRows+'</tbody></table>'+clearBtn+'</div>'+nextDomPanel();
 }
 function nextTrainsPanel(){
-  const n = nextGet(), ro = !canWriteArea("next_routes");
-  const rows = ROUTES.map(r=>{ const rs = state.routes[r.key]||{}; const v = n.routes ? n.routes[r.key] : undefined;
-    return '<tr><td class="loc-name">'+esc(r.label)+'</td><td class="num-cell">'+fmt(rs.plan||0)+'</td><td><input type="text" inputmode="numeric" class="fld fld-sm" style="width:70px;text-align:right" value="'+(v===undefined?"":(Number(v)||0))+'" placeholder="0"'+(ro?' disabled':'')+' onfocus="this.select()" oninput="this.value=this.value.replace(/[^0-9]/g,\'\');nextSetRoute(\''+r.key+'\',this.value)"></td></tr>'; }).join("");
+  const n = nextGet(), ro = !canWriteArea("next_routes"), sh = n.routesSh||{};
+  const inp = (v,ph,h)=>'<input type="text" inputmode="'+(h?'decimal':'numeric')+'" class="fld fld-sm" style="width:'+(h?98:72)+'px;text-align:right" value="'+(v===undefined?"":esc(String(v)))+'" placeholder="'+ph+'"'+(ro?' disabled':'')+' onfocus="this.select()" ';
+  const rows = ROUTES.map(r=>{ const rs = state.routes[r.key]||{}; const v = n.routes ? n.routes[r.key] : undefined, q = sh[r.key]||{};
+    return '<tr><td class="loc-name">'+esc(r.label)+'</td><td class="num-cell">'+fmt(rs.plan||0)+'</td><td>'+inp(v===undefined?undefined:(Number(v)||0),"0",false)+'oninput="this.value=this.value.replace(/[^0-9]/g,\'\');nextSetRoute(\''+r.key+'\',this.value)"></td>'+
+      '<td class="num-cell">'+esc(String(rs.share40===undefined?0:rs.share40))+'</td><td>'+inp(q.share40,"как сейчас",true)+'oninput="nextSetShare(\''+r.key+'\',\'share40\',this.value)"></td>'+
+      '<td class="num-cell">'+esc(String(rs.share20===undefined?0:rs.share20))+'</td><td>'+inp(q.share20,"как сейчас",true)+'oninput="nextSetShare(\''+r.key+'\',\'share20\',this.value)"></td></tr>'; }).join("");
   const sumN = ROUTES.reduce((a,r)=>a+(Number(n.routes&&n.routes[r.key])||0),0), sumC = ROUTES.reduce((a,r)=>a+(Number((state.routes[r.key]||{}).plan)||0),0);
-  return '<div class="panel"><p class="panel-title">План поездов на '+esc(nextLabel().toLowerCase())+'</p>'+
-    expl('планы поездов следующего месяца вносятся заранее.','Количество поездов по направлениям на следующий месяц. Вносит ЖД отдел, остальные видят. При закрытии месяца значения станут планом поездов нового месяца; текущий месяц не меняется. Пусто — план не меняется.')+
-    '<table><thead><tr><th>Направление</th><th>План сейчас, поездов</th><th>План на следующий месяц, поездов</th></tr></thead><tbody>'+rows+'<tr class="total-row"><td>ИТОГО</td><td class="num-cell">'+fmt(sumC)+'</td><td class="num-cell">'+fmt(sumN)+'</td></tr></tbody></table>'+(ro?'<p class="panel-sub">Только просмотр: вносит ЖД отдел.</p>':'')+'</div>';
+  return '<div class="panel"><p class="panel-title">План поездов и доли на '+esc(nextLabel().toLowerCase())+'</p>'+
+    expl('планы поездов и доли 40\'/20\' следующего месяца вносятся заранее.','Количество поездов и доли по направлениям на следующий месяц. Вносит ЖД отдел, остальные видят. При закрытии месяца значения станут планом и долями нового месяца; текущий месяц не меняется. Пусто — значение не меняется.')+
+    '<table class="nxt"><thead><tr><th>Направление</th><th>План сейчас</th><th>План след. мес.</th><th>Доля 40\' сейчас</th><th>Доля 40\' след.</th><th>Доля 20\' сейчас</th><th>Доля 20\' след.</th></tr></thead><tbody>'+rows+'<tr class="total-row"><td>ИТОГО</td><td class="num-cell">'+fmt(sumC)+'</td><td class="num-cell">'+fmt(sumN)+'</td><td></td><td></td><td></td><td></td></tr></tbody></table>'+(ro?'<p class="panel-sub">Только просмотр: вносит ЖД отдел.</p>':'')+'</div>';
 }
 const _renderTrainsTab0 = renderTrainsTab;
 renderTrainsTab = function(){ return _renderTrainsTab0() + nextTrainsPanel(); };
@@ -4420,7 +4511,7 @@ closeMonth = function(){
   _closeMonthNext();
   if (state.archive.length > n0) {
     const last = state.archive[state.archive.length-1];
-    LOCATIONS.forEach(l=>{ const r = last.inputs && last.inputs[l.id]; if (r) { r.imp20 = (r.imp20||0)+dom[l.id].c20; r.imp40 = (r.imp40||0)+dom[l.id].c40; } });
+    LOCATIONS.forEach(l=>{ const r = last.inputs && last.inputs[l.id]; if (r) { r.dom20 = dom[l.id].c20; r.dom40 = dom[l.id].c40; } });
     state.domestic = [];
     if (had) {
       LOCATIONS.forEach(l=>{
@@ -4429,6 +4520,7 @@ closeMonth = function(){
         const p = (nx.plan||{})[l.id]||{}; DIRECTIONS.forEach(d=>{ const q = p[d.key]||{}; state.plan[l.id][d.key] = { c20:Number(q.c20)||0, c40:Number(q.c40)||0 }; });
       });
       ROUTES.forEach(rt=>{ if (nx.routes && nx.routes[rt.key]!==undefined && state.routes[rt.key]) state.routes[rt.key].plan = Number(nx.routes[rt.key])||0; });
+      ROUTES.forEach(rt=>{ const q = (nx.routesSh||{})[rt.key]; if (q && state.routes[rt.key]) { if (q.share40!==undefined) state.routes[rt.key].share40 = q.share40; if (q.share20!==undefined) state.routes[rt.key].share20 = q.share20; } });
     }
     LOCATIONS.forEach(l=>{ const q = fi[l.id]||{}; if (Number(q.c20)) state.inputs[l.id].imp20 = Number(q.c20)||0; if (Number(q.c40)) state.inputs[l.id].imp40 = Number(q.c40)||0; });
     state.forecastInflow = defaultInflow();
@@ -5122,4 +5214,82 @@ function renderStorageTab(){
 }
 
 render();
+</script><script id="rd-js">
+/* ===== РЕДИЗАЙН: оформление поверх существующей отрисовки (логика не затрагивается) ===== */
+(function(){
+  var ICONS = {
+    input:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/>',
+    distribute:'<path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/>',
+    trains:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l2-4M15 21l-2-4"/><circle cx="9" cy="14" r=".8"/><circle cx="15" cy="14" r=".8"/>',
+    dashboard:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    forecast:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',
+    next:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    storage:'<path d="M3 9l9-5 9 5v10H3z"/><path d="M9 19v-6h6v6"/>',
+    drops:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+    admin:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'
+  };
+  var TITLES = { input:"Сток и подход", distribute:"Планирование эвакуации", trains:"Поезда (ТЕУ)", dashboard:"Дашборд — итоги месяца", forecast:"Прогноз выполнения", archive:"Архив месяцев", next:"Следующий месяц", storage:"Хранение", drops:"Ставки дроп-офф", admin:"Администрирование" };
+  var PI = [ [/сторонн/i,"⇆","o"], [/перемещ/i,"⇄","p"], [/импорт|подход/i,"⇩",""], [/поезд/i,"▤","p"], [/итоговый план|план/i,"☰",""], [/факт|выполнен/i,"✓","g"], [/сток|ресурс|остаток|вместимост/i,"▣",""], [/прогноз|риск|ожидаем/i,"↗","o"], [/архив|итоги/i,"▦",""], [/сигнал|ошибк|качество/i,"!","r"], [/готовност/i,"●","g"], [/доли|распределен/i,"◔","p"], [/эвакуац|вывоз|излишек/i,"➜","g"] ];
+  var KPI_N = function(v){ return (typeof fmt==="function") ? fmt(v) : String(v); };
+  function kpi(label, val, hint, cls){ return '<div class="kpi '+(cls||"")+'"><div class="kpi-label">'+label+'</div><div class="kpi-value">'+val+'</div>'+(hint?'<div class="kpi-hint">'+hint+'</div>':'')+'</div>'; }
+  function pct(a,b){ return b>0 ? Math.round(a/b*100)+"%" : "—"; }
+  function kpisFor(tab){
+    try {
+      if (tab==="input") {
+        var im = importStatsCtx(state.inputs), ex = importStatsCtx(state.inputs,"ext"), res = 0, nm = 0;
+        LOCATIONS.forEach(function(l){ var i = state.inputs[l.id]; res += (i.resource20||0)+(i.resource40||0); nm += (i.norm20||0)+(i.norm40||0); });
+        return kpi("Сток всего, шт", KPI_N(res), "20' + 40', без подхода")+
+          kpi("Импорт: факт / план", KPI_N(im.f)+" / "+KPI_N(im.p), "выполнение "+pct(im.f,im.p), im.p&&im.f>=im.p?"ok":"")+
+          kpi("Сторонняя выдача: факт / план", KPI_N(ex.f)+" / "+KPI_N(ex.p), "выполнение "+pct(ex.f,ex.p), "warn")+
+          kpi("Перемещения внутри РФ, шт", KPI_N(im.dom), "только в общий подход", "p")+
+          kpi("Норма стока, шт", KPI_N(nm), "20' + 40'");
+      }
+      if (tab==="distribute") {
+        var t = totalsFull(), left = 0, auto = 0;
+        LOCATIONS.forEach(function(l){ ["c20","c40"].forEach(function(sz){ left += rawLeftoverSizeForCtx(state.inputs, state.plan, l.id, sz); DIRECTIONS.forEach(function(d){ auto += autoAddSizeForCtx(state.inputs, state.plan, l.id, d.key, sz); }); }); });
+        return kpi("Объём к эвакуации, шт", KPI_N(t.totalVolume))+
+          kpi("Итоговый план, шт", KPI_N(t.totalPlan), DIRECTIONS.map(function(d){ return d.label+": "+KPI_N(t.planByDir[d.key]); }).join(" · "))+
+          kpi("Перераспределено остатка, шт", KPI_N(auto), "автодобавлено по долям сверх планов", "p")+
+          kpi("Остаток КТК, шт", KPI_N(left), "ресурс − норма − планы", left<0?"bad":"ok");
+      }
+      if (tab==="trains") {
+        var rt = routesTotals(state.routes);
+        return kpi("План по поездам", KPI_N(rt.plan), "ТЕУ")+kpi("Факт по поездам", KPI_N(rt.fact), "ТЕУ", rt.plan&&rt.fact>=rt.plan?"ok":"")+kpi("Выполнение", pct(rt.fact,rt.plan), "", "warn");
+      }
+      if (tab==="archive") {
+        var n = (state.archive||[]).length; return kpi("Закрыто месяцев", String(n), n?("последний: "+(state.archive[n-1].label||"")):"архив пуст");
+      }
+    } catch(e){}
+    return "";
+  }
+  function icon(key){ return '<span class="ti"><svg viewBox="0 0 24 24">'+(ICONS[key]||ICONS.dashboard)+'</svg></span>'; }
+  function decorate(){
+    var tabs = document.getElementById("tabs"); if (!tabs) return;
+    Array.prototype.forEach.call(tabs.querySelectorAll(".tab"), function(el){
+      if (el.querySelector(".ti")) return;
+      var m = /setTab\('(\w+)'\)/.exec(el.getAttribute("onclick")||""); var k = m?m[1]:"";
+      el.innerHTML = icon(k)+'<span class="tl">'+el.innerHTML+'</span>';
+    });
+    var ys = document.querySelector(".yard-strip");
+    if (ys) { var yt = ys.querySelector(".yard-title"); if (!yt) { yt = document.createElement("div"); yt.className = "yard-title"; ys.appendChild(yt); }
+      var mp = document.getElementById("monthPill"); yt.innerHTML = '<b>'+(TITLES[state.tab]||"Эвакуация КТК")+'</b><span>Эвакуация КТК · '+((mp&&mp.textContent)||"")+'</span>'; }
+    var c = document.getElementById("content"); if (!c) return;
+    var old = c.querySelector(":scope > .rd-kpis"); if (old) old.remove();
+    var k = kpisFor(state.tab);
+    if (k) { var d = document.createElement("div"); d.className = "rd-kpis"; d.innerHTML = k; c.insertBefore(d, c.firstChild); }
+    Array.prototype.forEach.call(c.querySelectorAll(".panel-title"), function(t){
+      if (t.querySelector(".pi")) return; var txt = t.textContent, hit = null;
+      for (var i=0;i<PI.length;i++) if (PI[i][0].test(txt)) { hit = PI[i]; break; }
+      var s = document.createElement("span"); s.className = "pi "+(hit?hit[2]:""); s.textContent = hit?hit[1]:"•"; t.insertBefore(s, t.firstChild);
+    });
+    Array.prototype.forEach.call(c.querySelectorAll("td.num-cell"), function(td){
+      if (td.children.length) return; var x = td.textContent.trim().replace(/\s/g,"");
+      if (/^[-−]\d/.test(x)) td.classList.add("rd-neg"); else if (/^0$/.test(x)) td.classList.add("rd-zero");
+    });
+  }
+  if (typeof render==="function") { var r0 = render; render = function(){ var r = r0.apply(this, arguments); try { decorate(); } catch(e){} return r; }; }
+  try { decorate(); } catch(e){}
+})();
+
 </script></body></html>

@@ -1,7 +1,7 @@
 // Сервер «Эвакуация КТК». Без внешних зависимостей, нужен Node.js 18 или новее.
 // Запуск: node server.js   (порт и папка данных задаются переменными PORT и DATA_DIR)
 "use strict";
-const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto"), zlib = require("zlib"), net = require("net"), tls = require("tls");
+const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto"), zlib = require("zlib"), net = require("net"), tls = require("tls"), https = require("https");
 
 const PORT = parseInt(process.env.PORT || "8080", 10);
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, "data"));
@@ -38,6 +38,26 @@ let perms = readJson(PERMS_F, null);    // {map}
 { if (perms && perms.map && !perms.v3) { if (Array.isArray(perms.map.rail)) for (const a of ["routes", "trainsCfg", "next_routes"]) if (!perms.map.rail.includes(a)) perms.map.rail.push(a); perms.v3 = 1; try { writeJson(PERMS_F, perms); } catch (e) {} } }
 let logs = readJson(LOG_F, []);
 const EXT_F = path.join(DATA_DIR, "ext.json"), MAIL_F = path.join(DATA_DIR, "mail.json"), BK_DIR = path.join(DATA_DIR, "backups");
+const DROPS_F = path.join(DATA_DIR, "drops.json");
+const ROUTES_F = path.join(DATA_DIR, "routes.json"), TEUSTAT_KEY_F = path.join(DATA_DIR, "teustat.key");
+let routesData = readJson(ROUTES_F, { rows: null });
+const ROUTE_NUM = ["expT20","expT40","vnrT20","vnrT40","expSt20","expSt40","vnrSt20","vnrSt40","teus20","teus40","zhd20","zhd40","avto20","avto40","thc","drop20","drop40","dropK20","dropK40"];
+function teustatKey() { try { return fs.readFileSync(TEUSTAT_KEY_F, "utf8").trim(); } catch (e) { return ""; } }
+// запрос к TEUSTAT с сервера (ключ не уходит в браузер)
+function teustatFetch(key, page) {
+  return new Promise(resolve => {
+    const q = "type=container&size=20,40&exclude_expired=1&per_page=1000&page=" + page;
+    const rq = https.request({ host: "api.teustat.ru", path: "/v1/rates?" + q, method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeout: 30000 }, rs => {
+      const ch = []; let n = 0;
+      rs.on("data", c => { n += c.length; if (n > 30000000) { rq.destroy(); } else ch.push(c); });
+      rs.on("end", () => { let body = null; try { body = JSON.parse(Buffer.concat(ch).toString("utf8")); } catch (e) {} resolve({ status: rs.statusCode || 0, body, retryAfter: rs.headers["retry-after"] || null }); });
+    });
+    rq.on("timeout", () => rq.destroy(new Error("timeout")));
+    rq.on("error", e => resolve({ status: 0, error: String(e && e.message || e).slice(0, 200) }));
+    rq.end();
+  });
+}
+let dropsData = readJson(DROPS_F, { snaps: {} }); if (!dropsData.snaps) dropsData.snaps = {};
 let ext = readJson(EXT_F, {});          // статусы готовности, сроки, комментарии
 ext.status = ext.status || {}; ext.deadlines = ext.deadlines || {}; ext.comments = ext.comments || []; ext.reminded = ext.reminded || {};
 const MAIL_DEF = { evPlans: true, enabled: false, mode: "ssl", host: "", port: 465, user: "", pass: "", from: "", siteUrl: "", evReady: true, evAll: true, evClosed: true, evRemind: true, evWeekly: true, evCloseRpt: true, weeklyDay: 1, dataRemind: { days: [1, 5], hour: 9, tz: 10, storage: { user: "" }, dropoff: { user: "" } } };
@@ -587,6 +607,55 @@ const server = http.createServer(async (req, res) => {
       u.salt = salt; u.iter = ITER; u.hash = hashPw(String(b.new), salt); writeJson(USERS_F, users);
       const keep = parseCookies(req).evac_sid;
       for (const [t, uid] of sessions) if (uid === me.id && t !== keep) sessions.delete(t);
+      return send(res, 200, { ok: true });
+    }
+    // ---- ставки дроп-офф: снимки по датам «Valid from», общие для всех пользователей ----
+    if (p === "/api/drops" && req.method === "GET") return send(res, 200, { snaps: dropsData.snaps, at: dropsData.at || null, by: dropsData.by || null });
+    if (p === "/api/drops" && req.method === "PUT") {
+      if (!["admin", "expl"].includes(me.dept)) return send(res, 403, { error: "Загружать ставки может отдел эксплуатации или администратор" });
+      const b = await readBody(req, 3000000); if (!b.snaps || typeof b.snaps !== "object") return send(res, 400, { error: "Нет данных" });
+      const dates = Object.keys(b.snaps).slice(0, 60), add = {};
+      for (const d of dates) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue; const rows = b.snaps[d]; if (!Array.isArray(rows) || rows.length > 600) continue;
+        add[d] = rows.map(r => Array.isArray(r) ? [String(r[0] || "").slice(0, 80), Number(r[1]) === 40 ? 40 : 20, (r[2] === null || r[2] === undefined || !isFinite(Number(r[2]))) ? null : Number(r[2]), String(r[3] || "").slice(0, 200)] : null).filter(r => r && r[0]);
+      }
+      const keys = Object.keys(add); if (!keys.length) return send(res, 400, { error: "Нет подходящих строк" });
+      keys.forEach(k => { dropsData.snaps[k] = add[k]; }); dropsData.at = new Date().toISOString(); dropsData.by = me.name || me.id;
+      writeJson(DROPS_F, dropsData); addLogText(me, "Дроп-офф: загружены ставки на даты " + keys.sort().join(", ")); broadcast("drops", {});
+      return send(res, 200, { ok: true, dates: keys });
+    }
+    // ---- маршруты (оптимизатор): общая таблица ставок и доступ к TEUSTAT ----
+    if (p === "/api/routes" || p.startsWith("/api/routes/")) {
+      if (!["admin", "expl"].includes(me.dept)) return send(res, 403, { error: "Раздел доступен администратору и Эксплуатации" });
+      if (p === "/api/routes" && req.method === "GET") return send(res, 200, { rows: routesData.rows || null, at: routesData.at || null, by: routesData.by || null, hasKey: !!teustatKey() });
+      if (p === "/api/routes" && req.method === "PUT") {
+        const b = await readBody(req, 3000000); if (!Array.isArray(b.rows) || b.rows.length > 3000) return send(res, 400, { error: "Неверные данные" });
+        const num = v => (v === null || v === undefined || v === "" || !isFinite(Number(v))) ? null : Number(v);
+        routesData = { rows: b.rows.map(r => { const o = { from: String(r.from || "").trim().slice(0, 80), to: String(r.to || "").trim().slice(0, 80), teusOnly: r.teusOnly ? 1 : 0, teusCity20: r.teusCity20 ? String(r.teusCity20).slice(0, 80) : null, teusCity40: r.teusCity40 ? String(r.teusCity40).slice(0, 80) : null }; ROUTE_NUM.forEach(k => { o[k] = num(r[k]); }); return o; }).filter(o => o.from || o.to), at: new Date().toISOString(), by: me.name || me.id };
+        writeJson(ROUTES_F, routesData); addLogText(me, "Маршруты: сохранена таблица ставок (" + routesData.rows.length + " направлений)");
+        return send(res, 200, { ok: true, count: routesData.rows.length });
+      }
+      if (p === "/api/routes/key" && req.method === "PUT") {
+        if (me.dept !== "admin") return send(res, 403, { error: "Ключ сохраняет только администратор" });
+        const b = await readBody(req, 10000), k = String(b.key || "").trim(); if (k.length < 8 || k.length > 400 || /\s/.test(k)) return send(res, 400, { error: "Ключ выглядит неверно" });
+        fs.writeFileSync(TEUSTAT_KEY_F, k, { mode: 0o600 }); addLogText(me, "Маршруты: сохранён ключ TEUSTAT"); return send(res, 200, { ok: true });
+      }
+      if (p === "/api/routes/key" && req.method === "DELETE") {
+        if (me.dept !== "admin") return send(res, 403, { error: "Только администратор" });
+        try { fs.unlinkSync(TEUSTAT_KEY_F); } catch (e) {} addLogText(me, "Маршруты: удалён ключ TEUSTAT"); return send(res, 200, { ok: true });
+      }
+      if (p === "/api/routes/teustat" && req.method === "POST") {
+        const b = await readBody(req, 10000), page = Math.max(1, Math.min(500, parseInt(b.page, 10) || 1)), key = String(b.key || "").trim() || teustatKey();
+        if (!key) return send(res, 400, { error: "Нет ключа TEUSTAT" });
+        const r = await teustatFetch(key, page); if (page === 1 && r.status >= 200 && r.status < 300) addLogText(me, "Маршруты: загружены ставки из TEUSTAT");
+        return send(res, 200, r);
+      }
+      return send(res, 404, { error: "Нет такого метода" });
+    }
+    let dm;
+    if ((dm = p.match(/^\/api\/drops\/(\d{4}-\d{2}-\d{2})$/)) && req.method === "DELETE") {
+      if (me.dept !== "admin") return send(res, 403, { error: "Только администратор" });
+      dropsData.snaps[dm[1]] = []; dropsData.at = new Date().toISOString(); dropsData.by = me.name || me.id; writeJson(DROPS_F, dropsData); addLogText(me, "Дроп-офф: удалён снимок ставок " + dm[1]); broadcast("drops", {});
       return send(res, 200, { ok: true });
     }
     if (p === "/api/ext" && req.method === "GET") return send(res, 200, publicExt(me));

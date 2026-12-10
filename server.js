@@ -3,7 +3,7 @@
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto"), zlib = require("zlib"), net = require("net"), tls = require("tls"), https = require("https");
 
-const PORT = parseInt(process.env.PORT || "8080", 10);
+const PORT = parseInt(process.env.PORT || "8080", 10), HOST = process.env.HOST || "";
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, "data"));
 const APP_DIR = path.join(DATA_DIR, "app");
 fs.mkdirSync(APP_DIR, { recursive: true });
@@ -39,6 +39,8 @@ let perms = readJson(PERMS_F, null);    // {map}
 let logs = readJson(LOG_F, []);
 const EXT_F = path.join(DATA_DIR, "ext.json"), MAIL_F = path.join(DATA_DIR, "mail.json"), BK_DIR = path.join(DATA_DIR, "backups");
 const DROPS_F = path.join(DATA_DIR, "drops.json");
+const ROUTES_HIST_F = path.join(DATA_DIR, "routes-history.json");
+let routesHist = readJson(ROUTES_HIST_F, []); if (!Array.isArray(routesHist)) routesHist = [];
 const ROUTES_F = path.join(DATA_DIR, "routes.json"), TEUSTAT_KEY_F = path.join(DATA_DIR, "teustat.key");
 let routesData = readJson(ROUTES_F, { rows: null });
 const ROUTE_NUM = ["expT20","expT40","vnrT20","vnrT40","expSt20","expSt40","vnrSt20","vnrSt40","teus20","teus40","teusZ20","teusZ40","teusA20","teusA40","zhd20","zhd40","avto20","avto40","thc","drop20","drop40","dropK20","dropK40"];
@@ -59,20 +61,24 @@ function teustatFetch(key, page, type, opt) {
   });
 }
 let fxCache = null;
-function cbrUsd() {
+function httpsGet(host, path, accept) {
   return new Promise(resolve => {
-    if (fxCache && Date.now() - fxCache.t < 3 * 3600 * 1000) return resolve(fxCache.v);
-    const rq = https.request({ host: "www.cbr.ru", path: "/scripts/XML_daily.asp", method: "GET", family: 4, timeout: 20000, headers: { "User-Agent": "Mozilla/5.0", Accept: "application/xml" } }, rs => {
-      const ch = []; rs.on("data", c => ch.push(c));
-      rs.on("end", () => {
-        const x = Buffer.concat(ch).toString("latin1"), m = /<CharCode>USD<\/CharCode>[\s\S]*?<VunitRate>([\d,.]+)<\/VunitRate>/.exec(x), d = /<ValCurs[^>]*Date="([\d.]+)"/.exec(x);
-        const rate = m ? parseFloat(m[1].replace(",", ".")) : NaN;
-        if (!(rate > 1)) return resolve({ error: "ЦБ не вернул курс доллара" });
-        fxCache = { t: Date.now(), v: { rate, date: d ? d[1] : null } }; resolve(fxCache.v);
-      });
+    const rq = https.request({ host, path, method: "GET", family: 4, timeout: 15000, headers: { "User-Agent": "Mozilla/5.0 (compatible; evac-ktk)", Accept: accept } }, rs => {
+      const ch = []; rs.on("data", c => ch.push(c)); rs.on("end", () => resolve({ status: rs.statusCode || 0, text: Buffer.concat(ch).toString("latin1") }));
     });
-    rq.on("timeout", () => rq.destroy(new Error("timeout"))); rq.on("error", e => resolve({ error: String(e && (e.code || e.message) || e).slice(0, 120) })); rq.end();
+    rq.on("timeout", () => rq.destroy(new Error("timeout"))); rq.on("error", e => resolve({ status: 0, error: String(e && (e.code || e.message) || e).slice(0, 100) })); rq.end();
   });
+}
+async function cbrUsd() {
+  if (fxCache && Date.now() - fxCache.t < 3 * 3600 * 1000) return fxCache.v;
+  const errs = []; let r = await httpsGet("www.cbr.ru", "/scripts/XML_daily.asp", "application/xml");
+  let m = r.text && /<CharCode>USD<\/CharCode>[\s\S]*?<VunitRate>([\d,.]+)<\/VunitRate>/.exec(r.text), d = r.text && /<ValCurs[^>]*Date="([\d.]+)"/.exec(r.text);
+  if (m && parseFloat(m[1].replace(",", ".")) > 1) { fxCache = { t: Date.now(), v: { rate: parseFloat(m[1].replace(",", ".")), date: d ? d[1] : null } }; return fxCache.v; }
+  errs.push("cbr.ru: " + (r.error || ("HTTP " + r.status)));
+  r = await httpsGet("www.cbr-xml-daily.ru", "/daily_json.js", "application/json");
+  try { const j = JSON.parse(r.text), u = j.Valute && j.Valute.USD; if (u && u.Value > 1) { fxCache = { t: Date.now(), v: { rate: u.Value / (u.Nominal || 1), date: j.Date ? String(j.Date).slice(0, 10).split("-").reverse().join(".") : null } }; return fxCache.v; } } catch (e) {}
+  errs.push("cbr-xml-daily.ru: " + (r.error || ("HTTP " + r.status)));
+  return { error: errs.join("; ") };
 }
 let dropsData = readJson(DROPS_F, { snaps: {} }); if (!dropsData.snaps) dropsData.snaps = {};
 let ext = readJson(EXT_F, {});          // статусы готовности, сроки, комментарии
@@ -104,7 +110,20 @@ function sessionUser(req) {
   if (!uid || !users[uid]) return null;
   return { id: uid, login: users[uid].login, name: users[uid].name, dept: users[uid].dept };
 }
-const attempts = new Map();
+const attempts = new Map(), failsByLogin = new Map();
+// реальный адрес клиента: заголовку прокси (Caddy/nginx на этой же машине) верим только если запрос пришёл с локального адреса
+function clientIp(req) {
+  const ra = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+  if (ra === "127.0.0.1" || ra === "::1") { const x = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim(); if (x && x.length < 64) return x; }
+  return ra;
+}
+// блокировка логина после серии неудачных входов (защита от подбора пароля с разных адресов)
+function loginLocked(login) { const f = failsByLogin.get(login); return !!(f && f.until > Date.now()); }
+function loginFail(login) {
+  const now = Date.now(), f = failsByLogin.get(login) || { n: 0, last: 0, until: 0 };
+  if (now - f.last > 15 * 60000) f.n = 0; f.n++; f.last = now; if (f.n >= 8) { f.until = now + 10 * 60000; f.n = 0; } failsByLogin.set(login, f);
+}
+function loginOk(login) { failsByLogin.delete(login); }
 function tooMany(ip) {
   const now = Date.now(), a = (attempts.get(ip) || []).filter(t => now - t < 60000);
   a.push(now); attempts.set(ip, a); return a.length > 10;
@@ -546,7 +565,7 @@ function allReady() {
 // ---------- HTTP ----------
 function send(res, code, obj, headers) {
   const body = typeof obj === "string" ? obj : JSON.stringify(obj);
-  const h = Object.assign({ "Content-Type": typeof obj === "string" ? "text/html; charset=utf-8" : "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Accept-Encoding" }, headers || {});
+  const h = Object.assign({ "Content-Type": typeof obj === "string" ? "text/html; charset=utf-8" : "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN", "Referrer-Policy": "same-origin", "Vary": "Accept-Encoding" }, (res.req && res.req.headers["x-forwarded-proto"] === "https") ? { "Strict-Transport-Security": "max-age=15552000" } : {}, headers || {});
   const ae = String((res.req && res.req.headers["accept-encoding"]) || "");
   if (body.length > 1024 && /\bgzip\b/.test(ae)) {
     h["Content-Encoding"] = "gzip";
@@ -583,7 +602,8 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, html, { "ETag": etag, "Cache-Control": "no-cache" });
     }
     if (!p.startsWith("/api/")) return send(res, 404, { error: "Не найдено" });
-    const ip = req.socket.remoteAddress || "";
+    const ip = clientIp(req);
+    if (p === "/api/health" && req.method === "GET") return send(res, 200, { ok: true, users: Object.keys(users).length > 0 });
     const me = sessionUser(req);
 
     if (p === "/api/status" && req.method === "GET") return send(res, 200, { setup: Object.keys(users).length === 0, me });
@@ -599,9 +619,11 @@ const server = http.createServer(async (req, res) => {
       if (tooMany(ip)) return send(res, 429, { error: "Слишком много попыток, подождите минуту" });
       const b = await readBody(req, 10000);
       const id = loginId(b.login || ""), u = users[id];
+      if (loginLocked(id)) return send(res, 429, { error: "Слишком много неверных попыток входа для этого логина. Подождите 10 минут" });
       const ok = u && u.dept === b.dept && String(b.password || "").length > 0 &&
         crypto.timingSafeEqual(Buffer.from(hashPw(String(b.password), u.salt), "hex"), Buffer.from(u.hash, "hex"));
-      if (!ok) return send(res, 401, { error: "Неверный логин, пароль или департамент" });
+      if (!ok) { loginFail(id); return send(res, 401, { error: "Неверный логин, пароль или департамент" }); }
+      loginOk(id);
       const t = newSession(id);
       return send(res, 200, { me: { id, login: u.login, name: u.name, dept: u.dept } }, { "Set-Cookie": cookieHeader(req, t, b.remember ? 2592000 : 0 || 43200) });
     }
@@ -648,7 +670,7 @@ const server = http.createServer(async (req, res) => {
       if (p === "/api/routes" && req.method === "PUT") {
         const b = await readBody(req, 3000000); if (!Array.isArray(b.rows) || b.rows.length > 3000) return send(res, 400, { error: "Неверные данные" });
         const num = v => (v === null || v === undefined || v === "" || !isFinite(Number(v))) ? null : Number(v);
-        routesData = { rows: b.rows.map(r => { const o = { from: String(r.from || "").trim().slice(0, 80), to: String(r.to || "").trim().slice(0, 80), teusOnly: r.teusOnly ? 1 : 0, teusCity20: r.teusCity20 ? String(r.teusCity20).slice(0, 80) : null, teusCity40: r.teusCity40 ? String(r.teusCity40).slice(0, 80) : null }; ROUTE_NUM.forEach(k => { o[k] = num(r[k]); }); return o; }).filter(o => o.from || o.to), at: new Date().toISOString(), by: me.name || me.id };
+        routesData = { rows: b.rows.map(r => { const o = { from: String(r.from || "").trim().slice(0, 80), to: String(r.to || "").trim().slice(0, 80), teusOnly: r.teusOnly ? 1 : 0, teusCity20: r.teusCity20 ? String(r.teusCity20).slice(0, 80) : null, teusCity40: r.teusCity40 ? String(r.teusCity40).slice(0, 80) : null, teusTo: /^\d{4}-\d{2}-\d{2}$/.test(String(r.teusTo || "")) ? String(r.teusTo) : null }; ROUTE_NUM.forEach(k => { o[k] = num(r[k]); }); return o; }).filter(o => o.from || o.to), at: new Date().toISOString(), by: me.name || me.id };
         writeJson(ROUTES_F, routesData); addLogText(me, "Маршруты: сохранена таблица ставок (" + routesData.rows.length + " направлений)");
         return send(res, 200, { ok: true, count: routesData.rows.length });
       }
@@ -660,6 +682,15 @@ const server = http.createServer(async (req, res) => {
       if (p === "/api/routes/key" && req.method === "DELETE") {
         if (me.dept !== "admin") return send(res, 403, { error: "Только администратор" });
         try { fs.unlinkSync(TEUSTAT_KEY_F); } catch (e) {} addLogText(me, "Маршруты: удалён ключ TEUSTAT"); return send(res, 200, { ok: true });
+      }
+      if (p === "/api/routes/history" && req.method === "GET") return send(res, 200, { items: routesHist.slice(-200).reverse() });
+      if (p === "/api/routes/history" && req.method === "POST") {
+        const b = await readBody(req, 200000), size = Number(b.size) === 20 ? 20 : 40, now = Date.now();
+        for (const it of (Array.isArray(b.items) ? b.items.slice(0, 40) : [])) {
+          if (!it || !Array.isArray(it.route) || !it.route.length) continue;
+          routesHist.push({ t: now, by: me.name || me.id, size, source: String(it.source || "").slice(0, 80), route: it.route.slice(0, 10).map(x => String(x).slice(0, 60)), total: Math.round(Number(it.total) || 0), n: Math.max(0, Math.min(99999, parseInt(it.n, 10) || 0)) });
+        }
+        if (routesHist.length > 500) routesHist = routesHist.slice(-300); writeJson(ROUTES_HIST_F, routesHist); return send(res, 200, { ok: true });
       }
       if (p === "/api/routes/fx" && req.method === "GET") return send(res, 200, await cbrUsd());
       if (p === "/api/routes/teustat" && req.method === "POST") {
@@ -782,11 +813,15 @@ const server = http.createServer(async (req, res) => {
           // файл заменяет данные только тех терминалов, которые в нём есть; остальные терминалы месяца (другие города) сохраняются
           const old = readJson(f, null), al = stAlias(), newIds = new Set(rows.map(r => al[r.t] || r.t));
           const keptRows = old && Array.isArray(old.rows) ? old.rows.filter(r => !newIds.has(al[r.t] || r.t)) : [], replacedN = old && Array.isArray(old.rows) ? old.rows.length - keptRows.length : 0;
+          const oldRes = old && Array.isArray(old.rows) ? stCalc(old, mskToday()) : null;
           const mf = { month: ym, uploadedAt: Date.now(), by: me.name, terms: stSnapTerms(ym), rows: keptRows.concat(rows) }, result = stCalc(mf, mskToday());
           stWrite(f, mf); stIdx[ym] = stIndexEntry(mf, result); try { writeJson(ST_IDX_F, stIdx); } catch (e) {}
           const noTariff = Object.keys(result.byTerm).filter(id => { const t = result.terms[id]; return t && !t.t20.rate && !t.t40.rate && !t.t20.prr && !t.t40.prr && !t.t20.mon && !t.t40.mon; }).map(id => result.terms[id].name);
           addLogText(me, "Хранение: загрузил(а) данные за " + ym + " (" + rows.length + " строк, сохранено чужих терминалов: " + keptRows.length + ")"); broadcast("storage", {});
-          return send(res, 200, { ok: true, accepted: rows.length, skipped, outside, dups, errors, created, noTariff, kept: keptRows.length, replaced: replacedN });
+          // сверка «было → стало» по терминалам, которые были в файле (остальные не менялись)
+          const recon = { terms: [], before: oldRes ? oldRes.tot : null, after: result.tot };
+          for (const id of newIds) { const b0 = oldRes && oldRes.byTerm[id], a0 = result.byTerm[id], nm = (result.terms[id] || {}).name || ((oldRes && oldRes.terms[id]) || {}).name || id; recon.terms.push({ name: nm, city: (result.terms[id] || {}).city || "", beforeCnt: b0 ? b0.cnt20 + b0.cnt40 : 0, afterCnt: a0 ? a0.cnt20 + a0.cnt40 : 0, beforeTot: b0 ? b0.tot : 0, afterTot: a0 ? a0.tot : 0 }); }
+          return send(res, 200, { ok: true, accepted: rows.length, skipped, outside, dups, errors, created, noTariff, kept: keptRows.length, replaced: replacedN, recon });
         }
       }
       return send(res, 404, { error: "Не найдено" });
@@ -993,4 +1028,4 @@ const server = http.createServer(async (req, res) => {
 });
 setInterval(() => { dailyBackup(); remindersCheck(); weeklyCheck(); dataRemindCheck(); }, 10 * 60 * 1000);
 setTimeout(() => { dailyBackup(); remindersCheck(); dataRemindCheck(); }, 5000);
-server.listen(PORT, () => console.log("Эвакуация КТК: http://localhost:" + PORT + "  (данные: " + DATA_DIR + ")"));
+server.listen(PORT, HOST || undefined, () => console.log("Эвакуация КТК: http://localhost:" + PORT + "  (данные: " + DATA_DIR + ")"));

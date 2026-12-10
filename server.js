@@ -48,12 +48,12 @@ function teustatFetch(key, page, type, opt) {
   opt = opt || {}; const ids = a => (Array.isArray(a) ? a : []).map(String).filter(x => /^\d{1,9}$/.test(x)).slice(0, 400);
   return new Promise(resolve => {
     const fi = ids(opt.from), ti = ids(opt.to), q = "type=" + (["container", "rail", "truck"].includes(type) ? type : "container") + "&size=20,40&exclude_expired=1&per_page=1000&page=" + page + (fi.length ? "&from=" + fi.join(",") : "") + (ti.length ? "&to=" + ti.join(",") : "");
-    const rq = https.request({ host: "api.teustat.ru", path: opt.cities ? "/v1/cities" : "/v1/rates?" + q, method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeout: 30000 }, rs => {
+    const rq = https.request({ host: "api.teustat.ru", path: opt.cities ? "/v1/cities" : "/v1/rates?" + q, method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, family: 4, timeout: 45000 }, rs => {
       const ch = []; let n = 0;
       rs.on("data", c => { n += c.length; if (n > 30000000) { rq.destroy(); } else ch.push(c); });
       rs.on("end", () => { let body = null; try { body = JSON.parse(Buffer.concat(ch).toString("utf8")); } catch (e) {} resolve({ status: rs.statusCode || 0, body, retryAfter: rs.headers["retry-after"] || null }); });
     });
-    rq.on("timeout", () => rq.destroy(new Error("timeout")));
+    let conn = false; rq.on("socket", s => { s.on("secureConnect", () => { conn = true; }); }); rq.on("timeout", () => rq.destroy(new Error(conn ? "ETIMEDOUT: соединение установлено, но TEUSTAT не ответил за 45 с" : "ETIMEDOUT: не удалось подключиться к api.teustat.ru:443 за 45 с (исходящий доступ закрыт файрволом сервера/хостера)")));
     rq.on("error", e => resolve({ status: 0, error: ((e && e.code) ? e.code + ": " : "") + String(e && e.message || e).slice(0, 200) }));
     rq.end();
   });

@@ -41,19 +41,20 @@ const EXT_F = path.join(DATA_DIR, "ext.json"), MAIL_F = path.join(DATA_DIR, "mai
 const DROPS_F = path.join(DATA_DIR, "drops.json");
 const ROUTES_F = path.join(DATA_DIR, "routes.json"), TEUSTAT_KEY_F = path.join(DATA_DIR, "teustat.key");
 let routesData = readJson(ROUTES_F, { rows: null });
-const ROUTE_NUM = ["expT20","expT40","vnrT20","vnrT40","expSt20","expSt40","vnrSt20","vnrSt40","teus20","teus40","zhd20","zhd40","avto20","avto40","thc","drop20","drop40","dropK20","dropK40"];
+const ROUTE_NUM = ["expT20","expT40","vnrT20","vnrT40","expSt20","expSt40","vnrSt20","vnrSt40","teus20","teus40","teusZ20","teusZ40","teusA20","teusA40","zhd20","zhd40","avto20","avto40","thc","drop20","drop40","dropK20","dropK40"];
 function teustatKey() { try { return fs.readFileSync(TEUSTAT_KEY_F, "utf8").trim(); } catch (e) { return ""; } }
 // запрос к TEUSTAT с сервера (ключ не уходит в браузер)
-function teustatFetch(key, page) {
+function teustatFetch(key, page, type, opt) {
+  opt = opt || {}; const ids = a => (Array.isArray(a) ? a : []).map(String).filter(x => /^\d{1,9}$/.test(x)).slice(0, 400);
   return new Promise(resolve => {
-    const q = "type=container&size=20,40&exclude_expired=1&per_page=1000&page=" + page;
-    const rq = https.request({ host: "api.teustat.ru", path: "/v1/rates?" + q, method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeout: 30000 }, rs => {
+    const fi = ids(opt.from), ti = ids(opt.to), q = "type=" + (["container", "rail", "truck"].includes(type) ? type : "container") + "&size=20,40&exclude_expired=1&per_page=1000&page=" + page + (fi.length ? "&from=" + fi.join(",") : "") + (ti.length ? "&to=" + ti.join(",") : "");
+    const rq = https.request({ host: "api.teustat.ru", path: opt.cities ? "/v1/cities" : "/v1/rates?" + q, method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeout: 30000 }, rs => {
       const ch = []; let n = 0;
       rs.on("data", c => { n += c.length; if (n > 30000000) { rq.destroy(); } else ch.push(c); });
       rs.on("end", () => { let body = null; try { body = JSON.parse(Buffer.concat(ch).toString("utf8")); } catch (e) {} resolve({ status: rs.statusCode || 0, body, retryAfter: rs.headers["retry-after"] || null }); });
     });
     rq.on("timeout", () => rq.destroy(new Error("timeout")));
-    rq.on("error", e => resolve({ status: 0, error: String(e && e.message || e).slice(0, 200) }));
+    rq.on("error", e => resolve({ status: 0, error: ((e && e.code) ? e.code + ": " : "") + String(e && e.message || e).slice(0, 200) }));
     rq.end();
   });
 }
@@ -645,9 +646,9 @@ const server = http.createServer(async (req, res) => {
         try { fs.unlinkSync(TEUSTAT_KEY_F); } catch (e) {} addLogText(me, "Маршруты: удалён ключ TEUSTAT"); return send(res, 200, { ok: true });
       }
       if (p === "/api/routes/teustat" && req.method === "POST") {
-        const b = await readBody(req, 10000), page = Math.max(1, Math.min(500, parseInt(b.page, 10) || 1)), key = String(b.key || "").trim() || teustatKey();
+        const b = await readBody(req, 20000), page = Math.max(1, Math.min(500, parseInt(b.page, 10) || 1)), key = String(b.key || "").trim() || teustatKey();
         if (!key) return send(res, 400, { error: "Нет ключа TEUSTAT" });
-        const r = await teustatFetch(key, page); if (page === 1 && r.status >= 200 && r.status < 300) addLogText(me, "Маршруты: загружены ставки из TEUSTAT");
+        const r = await teustatFetch(key, page, String(b.type || "container"), { cities: !!b.cities, from: b.from, to: b.to }); if (page === 1 && !b.cities && r.status >= 200 && r.status < 300) addLogText(me, "Маршруты: загружены ставки из TEUSTAT");
         return send(res, 200, r);
       }
       return send(res, 404, { error: "Нет такого метода" });

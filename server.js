@@ -58,6 +58,22 @@ function teustatFetch(key, page, type, opt) {
     rq.end();
   });
 }
+let fxCache = null;
+function cbrUsd() {
+  return new Promise(resolve => {
+    if (fxCache && Date.now() - fxCache.t < 3 * 3600 * 1000) return resolve(fxCache.v);
+    const rq = https.request({ host: "www.cbr.ru", path: "/scripts/XML_daily.asp", method: "GET", family: 4, timeout: 20000, headers: { "User-Agent": "Mozilla/5.0", Accept: "application/xml" } }, rs => {
+      const ch = []; rs.on("data", c => ch.push(c));
+      rs.on("end", () => {
+        const x = Buffer.concat(ch).toString("latin1"), m = /<CharCode>USD<\/CharCode>[\s\S]*?<VunitRate>([\d,.]+)<\/VunitRate>/.exec(x), d = /<ValCurs[^>]*Date="([\d.]+)"/.exec(x);
+        const rate = m ? parseFloat(m[1].replace(",", ".")) : NaN;
+        if (!(rate > 1)) return resolve({ error: "ЦБ не вернул курс доллара" });
+        fxCache = { t: Date.now(), v: { rate, date: d ? d[1] : null } }; resolve(fxCache.v);
+      });
+    });
+    rq.on("timeout", () => rq.destroy(new Error("timeout"))); rq.on("error", e => resolve({ error: String(e && (e.code || e.message) || e).slice(0, 120) })); rq.end();
+  });
+}
 let dropsData = readJson(DROPS_F, { snaps: {} }); if (!dropsData.snaps) dropsData.snaps = {};
 let ext = readJson(EXT_F, {});          // статусы готовности, сроки, комментарии
 ext.status = ext.status || {}; ext.deadlines = ext.deadlines || {}; ext.comments = ext.comments || []; ext.reminded = ext.reminded || {};
@@ -645,6 +661,7 @@ const server = http.createServer(async (req, res) => {
         if (me.dept !== "admin") return send(res, 403, { error: "Только администратор" });
         try { fs.unlinkSync(TEUSTAT_KEY_F); } catch (e) {} addLogText(me, "Маршруты: удалён ключ TEUSTAT"); return send(res, 200, { ok: true });
       }
+      if (p === "/api/routes/fx" && req.method === "GET") return send(res, 200, await cbrUsd());
       if (p === "/api/routes/teustat" && req.method === "POST") {
         const b = await readBody(req, 20000), page = Math.max(1, Math.min(500, parseInt(b.page, 10) || 1)), key = String(b.key || "").trim() || teustatKey();
         if (!key) return send(res, 400, { error: "Нет ключа TEUSTAT" });

@@ -39,6 +39,7 @@ let perms = readJson(PERMS_F, null);    // {map}
 let logs = readJson(LOG_F, []);
 const EXT_F = path.join(DATA_DIR, "ext.json"), MAIL_F = path.join(DATA_DIR, "mail.json"), BK_DIR = path.join(DATA_DIR, "backups");
 const DROPS_F = path.join(DATA_DIR, "drops.json");
+const DROPMAIL_F = path.join(DATA_DIR, "dropmail-last.json");
 const ROUTES_HIST_F = path.join(DATA_DIR, "routes-history.json");
 let routesHist = readJson(ROUTES_HIST_F, []); if (!Array.isArray(routesHist)) routesHist = [];
 const ROUTES_F = path.join(DATA_DIR, "routes.json"), TEUSTAT_KEY_F = path.join(DATA_DIR, "teustat.key");
@@ -83,7 +84,7 @@ async function cbrUsd() {
 let dropsData = readJson(DROPS_F, { snaps: {} }); if (!dropsData.snaps) dropsData.snaps = {};
 let ext = readJson(EXT_F, {});          // статусы готовности, сроки, комментарии
 ext.status = ext.status || {}; ext.deadlines = ext.deadlines || {}; ext.comments = ext.comments || []; ext.reminded = ext.reminded || {};
-const MAIL_DEF = { evPlans: true, enabled: false, mode: "ssl", host: "", port: 465, user: "", pass: "", from: "", siteUrl: "", evReady: true, evAll: true, evClosed: true, evRemind: true, evWeekly: true, evCloseRpt: true, weeklyDay: 1, dataRemind: { days: [1, 5], hour: 9, tz: 10, storage: { user: "" }, dropoff: { user: "" } } };
+const MAIL_DEF = { evPlans: true, enabled: false, mode: "ssl", host: "", port: 465, user: "", pass: "", from: "", siteUrl: "", evReady: true, evAll: true, evClosed: true, evRemind: true, evWeekly: true, evCloseRpt: true, dropOn: true, dropRcpts: [], weeklyDay: 1, dataRemind: { days: [1, 5], hour: 9, tz: 10, storage: { user: "" }, dropoff: { user: "" } } };
 let mailCfg = Object.assign({}, MAIL_DEF, readJson(MAIL_F, {}));
 const HIST_F = path.join(DATA_DIR, "history.jsonl");
 let history = [];   // последние правки по ячейкам: {t,u,n,d,doc,p,f,v}
@@ -487,6 +488,77 @@ function stList() {
   if (changed) { try { writeJson(ST_IDX_F, stIdx); } catch (e) {} }
   return months.sort((a, b) => b.month.localeCompare(a.month));
 }
+
+// ---------- сверка счёта терминала (только порожние: хранение, ПРР/кран, мониторинг; ремонт, услуги и груженые не проверяются) ----------
+function stRecon(b) {
+  const term = stCfg.terminals.find(t => t.id === String(b.term || ""));
+  if (!term) return { error: "Не выбран терминал" };
+  const from = String(b.from || ""), to = String(b.to || ""), ps = stDay(from), pe = stDay(to);
+  if (ps === null || pe === null || pe < ps) return { error: "Неверный период" };
+  if (pe - ps > 120) return { error: "Период слишком длинный (больше 120 дней)" };
+  const items = Array.isArray(b.items) ? b.items.slice(0, 20000) : [];
+  if (!items.length) return { error: "В реестре нет контейнеров" };
+  const tol = Math.max(0, Math.min(1000, Number(b.tol) >= 0 ? Number(b.tol) : 1));
+  const ym0 = from.slice(0, 7), rt = stRates(term, ym0), today = stDay(mskToday()), asOf = Math.min(pe, today === null ? pe : today);
+  const al = stAlias(), warnings = [], missingMonths = [];
+  // наши контейнеры терминала за период: файлы всех месяцев, которых касается период
+  const ours = new Map();
+  for (let ym = ym0; ym <= to.slice(0, 7); ym = stNextYm(ym)) {
+    const mf = readJson(stMF(ym), null); if (!mf) { missingMonths.push(ym); continue; }
+    for (const r of mf.rows || []) { if ((al[r.t] || r.t) !== term.id) continue; const k = String(r.c).toUpperCase() + "|" + r.s + "|" + r.i; if (!ours.has(k)) ours.set(k, r); }
+  }
+  const byCtn = new Map(); for (const r of ours.values()) { const k = String(r.c).toUpperCase(); (byCtn.get(k) || byCtn.set(k, []).get(k)).push(r); }
+  const calc = (size, inS, outS, xfer) => {
+    const tf = Number(size) === 40 ? rt.t40 : rt.t20, inD = stDay(inS), outD = outS ? stDay(outS) : null; if (inD === null) return null;
+    const s = Math.max(inD, ps), e = Math.min(outD !== null ? outD : asOf, pe); if (e < s) return { days: 0, paid: 0, ops: 0, st: 0, prr: 0, mon: 0, tot: 0 };
+    const days = e - s + 1, paid = Math.max(0, e - Math.max(s, inD + tf.free) + 1);
+    const ops = (inD >= ps && inD <= pe ? 1 : 0) + (outD !== null && !xfer && outD >= ps && outD <= pe ? 1 : 0);
+    const st = stR2(paid * tf.rate), prr = stR2(ops * tf.prr), mon = tf.mon || 0;
+    return { days, paid, ops, st, prr, mon, tot: stR2(st + prr + mon) };
+  };
+  const num = v => { const n = Number(v); return isFinite(n) ? stR2(n) : 0; };
+  // реестр: несколько строк одного контейнера складываем
+  const reg = new Map();
+  for (const it of items) {
+    const c = String(it.c || "").trim().toUpperCase(); if (!c) continue;
+    const e = reg.get(c) || { c, size: 0, inD: "", outD: "", st: 0, ops: 0, other: 0, repair: 0, n: 0 };
+    e.n++; e.size = e.size || (Number(it.size) === 40 ? 40 : Number(it.size) === 20 ? 20 : 0);
+    const i = String(it.inD || ""), o = String(it.outD || ""); if (i && (!e.inD || i < e.inD)) e.inD = i; if (o && (!e.outD || o > e.outD)) e.outD = o;
+    e.st += num(it.st); e.ops += num(it.ops); e.other += num(it.other); e.repair += num(it.repair); reg.set(c, e);
+  }
+  const rows = [], sum = { billed: 0, expected: 0, over: 0, under: 0, repairSkipped: 0 }, cnt = { ok: 0, over: 0, under: 0, dates: 0, noours: 0, notbilled: 0, noprice: 0 };
+  for (const e of reg.values()) {
+    const billed = stR2(e.st + e.ops + e.other); sum.repairSkipped += e.repair;
+    const mine = byCtn.get(e.c) || [], o = mine.length ? mine.slice().sort((a, b) => String(a.i).localeCompare(String(b.i)))[0] : null;
+    const size = e.size || (o ? o.s : 40), expReg = e.inD ? calc(size, e.inD, e.outD, 0) : null;
+    const expOur = o ? (mine.length > 1 ? mine.map(r => calc(r.s, r.i, r.o, r.x)).filter(Boolean).reduce((a, x) => ({ days: a.days + x.days, paid: a.paid + x.paid, ops: a.ops + x.ops, st: stR2(a.st + x.st), prr: stR2(a.prr + x.prr), mon: stR2(a.mon + x.mon), tot: stR2(a.tot + x.tot) }), { days: 0, paid: 0, ops: 0, st: 0, prr: 0, mon: 0, tot: 0 }) : calc(o.s, o.i, o.o, o.x)) : null;
+    const base = expOur || expReg; let status = "ok", note = "";
+    const outReg = e.outD && stDay(e.outD) <= pe ? e.outD : "";   // выезд после периода в реестре не важен
+    const outOur = o && o.o && stDay(o.o) <= pe ? o.o : "";
+    const dd = !!(o && e.inD && (String(o.i) !== e.inD || outOur !== outReg));
+    if (!base) { status = "noprice"; note = "Нет дат в реестре, посчитать нечем"; }
+    else {
+      const diff = stR2(billed - base.tot);
+      if (!o) { status = "noours"; note = "Нашего контейнера нет в данных «Хранения» за период" + (missingMonths.length ? " (данные за " + missingMonths.join(", ") + " не загружены)" : ""); }
+      if (Math.abs(diff) > tol) { status = diff > 0 ? "over" : "under"; note = (o ? "" : "Посчитано по датам реестра и нашему тарифу. ") + "Платных суток " + base.paid + ", операций " + base.ops; if (expReg && o && Math.abs(stR2(billed - expReg.tot)) <= tol) note = "Реестр сходится с нашим тарифом по датам терминала: расхождение из-за дат (у нас " + o.i + " — " + (o.o || "на терминале") + ")"; }
+      else if (dd) { status = "dates"; note = "Сумма сходится, но даты разные: у нас " + o.i + " — " + (o.o || "на терминале") + ", в реестре " + e.inD + " — " + (e.outD || "на терминале"); }
+      sum.billed += billed; sum.expected += base.tot; if (diff > tol) sum.over += diff; else if (diff < -tol) sum.under += -diff;
+    }
+    cnt[status]++;
+    rows.push({ c: e.c, size, n: e.n, billed, st: stR2(e.st), ops: stR2(e.ops), other: stR2(e.other), repair: stR2(e.repair), regIn: e.inD, regOut: e.outD, ourIn: o ? o.i : "", ourOut: o ? (o.o || "") : "", exp: base ? base.tot : null, expSt: base ? base.st : null, expOps: base ? base.prr : null, expMon: base ? base.mon : null, days: base ? base.days : null, paid: base ? base.paid : null, diff: base ? stR2(billed - base.tot) : null, status, note });
+  }
+  // наши контейнеры, которых нет в реестре
+  const regSet = new Set(reg.keys()), nb = [];
+  for (const [c, list] of byCtn) { if (regSet.has(c)) continue; let t = 0, d = 0; for (const r of list) { const x = calc(r.s, r.i, r.o, r.x); if (x) { t += x.tot; d += x.days; } } if (t > 0) { nb.push({ c, size: list[0].s, ourIn: list[0].i, ourOut: list[0].o || "", exp: stR2(t), days: d }); } }
+  nb.sort((a, b) => b.exp - a.exp); cnt.notbilled = nb.length; const nbSum = stR2(nb.reduce((a, x) => a + x.exp, 0));
+  if (!rt.t20.rate && !rt.t40.rate && !rt.t20.prr && !rt.t40.prr) warnings.push("У терминала не заданы тарифы на этот период: расчёт «должно быть» будет нулевым. Заполните тарифы в «Данные и тарифы».");
+  if (ps < stDay(rt.from === ST_BASE ? "2000-01-01" : rt.from + "-01")) warnings.push("Тариф действует с " + rt.from + ", период начинается раньше.");
+  if (to.slice(0, 7) !== ym0) warnings.push("Период охватывает два месяца: тариф взят на " + ym0 + ".");
+  if (missingMonths.length) warnings.push("Нет данных «Хранения» за: " + missingMonths.join(", ") + ". Загрузите их, чтобы сверить с нашими датами.");
+  rows.sort((a, b) => Math.abs(b.diff || 0) - Math.abs(a.diff || 0));
+  return { ok: true, term: { id: term.id, name: term.name, city: term.city }, from, to, tol, tariff: { from: rt.from, t20: rt.t20, t40: rt.t40 }, sum: { billed: stR2(sum.billed), expected: stR2(sum.expected), over: stR2(sum.over), under: stR2(sum.under), diff: stR2(sum.billed - sum.expected), repairSkipped: stR2(sum.repairSkipped), notBilled: nbSum }, cnt, rows, notBilled: nb.slice(0, 500), warnings, missingMonths, regCount: reg.size, ourCount: byCtn.size };
+}
+function stNextYm(ym) { const y = +ym.slice(0, 4), m = +ym.slice(5, 7); return m === 12 ? (y + 1) + "-01" : y + "-" + String(m + 1).padStart(2, "0"); }
 function stNorm(s) { return String(s || "").trim().toLowerCase().replace(/\s+/g, " "); }
 // контроль между месяцами: контейнеры, стоявшие на терминале в конце прошлого месяца, но отсутствующие в файле этого месяца
 function stContinuity(ym, mf) {
@@ -663,6 +735,29 @@ const server = http.createServer(async (req, res) => {
       writeJson(DROPS_F, dropsData); addLogText(me, "Дроп-офф: загружены ставки на даты " + keys.sort().join(", ")); broadcast("drops", {});
       return send(res, 200, { ok: true, dates: keys });
     }
+    // ---- рассылка тепловой карты дроп-офф на адреса из админки ----
+    if (p === "/api/drops/mail" && req.method === "POST") {
+      if (!["admin", "expl"].includes(me.dept)) return send(res, 403, { error: "Рассылку может отправить отдел эксплуатации или администратор" });
+      const b = await readBody(req, 900000), html = String(b.html || ""), subject = String(b.subject || "Дроп-офф: ставки обновлены").slice(0, 150);
+      if (html.length < 200) return send(res, 400, { error: "Пустое письмо" });
+      const mail = { t: Date.now(), subject, html, text: String(b.text || "Тепловая карта ставок дроп-офф.").slice(0, 2000) };
+      try { fs.writeFileSync(DROPMAIL_F, JSON.stringify(mail)); } catch (e) {}
+      const to = mailCfg.dropRcpts || [];
+      if (!b.manual && !mailCfg.dropOn) return send(res, 200, { skipped: "Рассылка дроп-офф выключена в админке" });
+      if (!to.length) return send(res, 200, { skipped: "Адреса для рассылки не заданы: Админ → Почта → «Рассылка дроп-офф»" });
+      if (!mailCfg.enabled || !mailCfg.host) return send(res, 200, { skipped: "Почта не настроена или отправка уведомлений выключена (Админ → Почта)" });
+      await sendMail(to, subject, mail.text, html); const l = mailLog[0];
+      if (l && !l.ok) return send(res, 400, { error: l.err });
+      addLogText(me, "Рассылка дроп-офф отправлена: " + to.join(", ")); return send(res, 200, { ok: true, sent: to });
+    }
+    if (p === "/api/mail/dropmail" && req.method === "POST") {
+      if (me.dept !== "admin") return send(res, 403, { error: "Только администратор" });
+      const m = readJson(DROPMAIL_F, null); if (!m) return send(res, 400, { error: "Рассылка ещё не формировалась: загрузите ставки или нажмите «Отправить рассылку» на листе «Дроп-офф»." });
+      const to = mailCfg.dropRcpts || []; if (!to.length) return send(res, 400, { error: "Сначала укажите адреса и нажмите «Сохранить»" });
+      if (!mailCfg.enabled || !mailCfg.host) return send(res, 400, { error: "Почта не настроена или отправка уведомлений выключена" });
+      await sendMail(to, m.subject, m.text, m.html); const l = mailLog[0];
+      return l && !l.ok ? send(res, 400, { error: l.err }) : send(res, 200, { ok: true, to });
+    }
     // ---- маршруты (оптимизатор): общая таблица ставок и доступ к TEUSTAT ----
     if (p === "/api/routes" || p.startsWith("/api/routes/")) {
       if (!["admin", "expl"].includes(me.dept)) return send(res, 403, { error: "Раздел доступен администратору и Эксплуатации" });
@@ -774,6 +869,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true, cfg: stCfg });
       }
       let sm;
+      if (p === "/api/storage/recon" && req.method === "POST") { const b = await readBody(req, 12000000); return send(res, 200, stRecon(b)); }
       if ((sm = p.match(/^\/api\/storage\/month\/(\d{4}-\d{2})(\/retariff)?$/)) && stYmOk(sm[1])) {
         const ym = sm[1], f = stMF(ym);
         if (!sm[2] && req.method === "GET") {
@@ -983,6 +1079,10 @@ const server = http.createServer(async (req, res) => {
         for (const k of ["storage", "dropoff"]) if (d[k] && d[k].user !== undefined) { const id = String(d[k].user); o[k] = { user: (id === "" || users[id]) ? id : "" }; }
         n.dataRemind = o;
       }
+      if (b.dropOn !== undefined) n.dropOn = !!b.dropOn;
+      if (b.dropRcpts !== undefined) { const list = (Array.isArray(b.dropRcpts) ? b.dropRcpts : String(b.dropRcpts).split(/[\s,;]+/)).map(x => String(x).trim()).filter(Boolean), bad = list.filter(x => !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x));
+        if (bad.length) return send(res, 400, { error: "Неверный адрес: " + bad.slice(0, 3).join(", ") });
+        n.dropRcpts = [...new Set(list.map(x => x.toLowerCase()))].slice(0, 30); }
       for (const k of ["enabled", "evReady", "evAll", "evClosed", "evRemind", "evWeekly", "evCloseRpt", "evPlans"]) if (b[k] !== undefined) n[k] = !!b[k];
       mailCfg = n; writeJson(MAIL_F, mailCfg); return send(res, 200, { ok: true });
     }

@@ -755,7 +755,7 @@ const server = http.createServer(async (req, res) => {
       if (!mailCfg.enabled || !mailCfg.host) return send(res, 200, { skipped: "Почта не настроена или отправка уведомлений выключена (Админ → Почта)" });
       await sendMail(to, subject, mail.text, html, atts); const l = mailLog[0];
       if (l && !l.ok) return send(res, 400, { error: l.err });
-      addLogText(me, "Рассылка дроп-офф отправлена: " + to.join(", ")); return send(res, 200, { ok: true, sent: to });
+      addLogText(me, "Рассылка дроп-офф отправлена: " + to.join(", ") + (atts.length ? " (вложений: " + atts.length + ")" : "")); return send(res, 200, { ok: true, sent: to, att: atts.length });
     }
     if (p === "/api/mail/dropmail" && req.method === "POST") {
       if (me.dept !== "admin") return send(res, 403, { error: "Только администратор" });

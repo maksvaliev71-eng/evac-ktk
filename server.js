@@ -232,7 +232,7 @@ function recordHistory(me, doc, before, after) {
 const mailLog = [];
 function b64(str) { return Buffer.from(String(str), "utf8").toString("base64"); }
 function addrOnly(a) { const m = String(a).match(/<([^>]+)>/); return (m ? m[1] : String(a)).trim(); }
-function smtpSend(cfg, rcpts, subject, text, html, atts) {
+function smtpSend(cfg, rcpts, subject, text, html, atts, hideTo) {
   return new Promise((resolve, reject) => {
     let sock, buf = "", lines = [], queue = [], waiter = null, finished = false;
     const fail = e => { if (finished) return; finished = true; clearTimeout(timer); try { sock && sock.destroy(); } catch (x) {} reject(e instanceof Error ? e : new Error(String(e))); };
@@ -268,7 +268,7 @@ function smtpSend(cfg, rcpts, subject, text, html, atts) {
       await cmd("MAIL FROM:<" + addrOnly(from) + ">", [250]);
       for (const r of rcpts) await cmd("RCPT TO:<" + addrOnly(r) + ">", [250, 251]);
       await cmd("DATA", [354]);
-      const hdr = ["From: " + from, "To: " + rcpts.join(", "), "Subject: =?UTF-8?B?" + b64(subject) + "?=", "Date: " + new Date().toUTCString(),
+      const hdr = ["From: " + from, "To: " + (hideTo ? (addrOnly(cfg.from || cfg.user) || "undisclosed-recipients:;") : rcpts.join(", ")), "Subject: =?UTF-8?B?" + b64(subject) + "?=", "Date: " + new Date().toUTCString(),
         "Message-ID: <" + crypto.randomBytes(8).toString("hex") + "@evac.local>", "MIME-Version: 1.0"].concat(atts && atts.length ? ["Content-Type: multipart/mixed; boundary=\"evacM\""] : html ? ["Content-Type: multipart/alternative; boundary=\"evacB\""] : ["Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64"]).join("\r\n");
       const wrap = t => b64(t).replace(/.{1,76}/g, "$&\r\n");
       const altBody = html
@@ -295,16 +295,22 @@ function mailErrText(e) {
   return m;
 }
 let mailChain = Promise.resolve();
-function sendMail(rcpts, subject, text, html, atts) {
+function sendMail(rcpts, subject, text, html, atts, hideTo) {
   { const seen = new Set(); rcpts = rcpts.filter(Boolean).filter(a => { const k = addrOnly(a).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); }
   if (!mailCfg.enabled || !mailCfg.host || !rcpts.length) return mailChain;
   const full = (mailCfg.siteUrl ? text + "\n\n" + mailCfg.siteUrl : text);
   const fullHtml = html ? (mailCfg.siteUrl ? html + '<p style="font:13px Arial;color:#667"><a href="' + escH(mailCfg.siteUrl) + '">' + escH(mailCfg.siteUrl) + "</a></p>" : html) : null;
-  mailChain = mailChain.then(() => smtpSend(mailCfg, rcpts, "[Эвакуация КТК] " + subject, full, fullHtml, atts)
+  mailChain = mailChain.then(() => smtpSend(mailCfg, rcpts, "[Эвакуация КТК] " + subject, full, fullHtml, atts, hideTo)
     .then(() => { mailLog.unshift({ t: Date.now(), to: rcpts.join(", "), s: subject, ok: true }); })
     .catch(e => { mailLog.unshift({ t: Date.now(), to: rcpts.join(", "), s: subject, ok: false, err: mailErrText(e) }); }))
     .then(() => { mailLog.length = Math.min(mailLog.length, 30); });
   return mailChain;
+}
+// рассылка по многим адресам: пачками по 25, адреса друг другу не видны; возвращает текст ошибки или ""
+async function sendBatches(to, subject, text, html, atts) {
+  let errs = [], ok = 0;
+  for (let i = 0; i < to.length; i += 25) { const part = to.slice(i, i + 25); await sendMail(part, subject, text, html, atts, true); const l = mailLog[0]; if (l && l.ok) ok += part.length; else errs.push((l && l.err) || "ошибка"); }
+  return errs.length ? "Отправлено " + ok + " из " + to.length + ". Ошибка: " + errs[0] : "";
 }
 function emailsOf(pred) { return Object.values(users).filter(u => u.email && pred(u)).map(u => u.email); }
 // подписки на письма: у каждого человека своя настройка, пустое значение — по роли
@@ -753,8 +759,8 @@ const server = http.createServer(async (req, res) => {
       if (!b.manual && !mailCfg.dropOn) return send(res, 200, { skipped: "Рассылка дроп-офф выключена в админке" });
       if (!to.length) return send(res, 200, { skipped: "Адреса для рассылки не заданы: Админ → Почта → «Рассылка дроп-офф»" });
       if (!mailCfg.enabled || !mailCfg.host) return send(res, 200, { skipped: "Почта не настроена или отправка уведомлений выключена (Админ → Почта)" });
-      await sendMail(to, subject, mail.text, html, atts); const l = mailLog[0];
-      if (l && !l.ok) return send(res, 400, { error: l.err });
+      const er = await sendBatches(to, subject, mail.text, html, atts);
+      if (er) return send(res, 400, { error: er });
       addLogText(me, "Рассылка дроп-офф отправлена: " + to.join(", ") + (atts.length ? " (вложений: " + atts.length + ")" : "")); return send(res, 200, { ok: true, sent: to, att: atts.length });
     }
     if (p === "/api/mail/dropmail" && req.method === "POST") {
@@ -762,8 +768,8 @@ const server = http.createServer(async (req, res) => {
       const m = readJson(DROPMAIL_F, null); if (!m) return send(res, 400, { error: "Рассылка ещё не формировалась: загрузите ставки или нажмите «Отправить рассылку» на листе «Дроп-офф»." });
       const to = mailCfg.dropRcpts || []; if (!to.length) return send(res, 400, { error: "Сначала укажите адреса и нажмите «Сохранить»" });
       if (!mailCfg.enabled || !mailCfg.host) return send(res, 400, { error: "Почта не настроена или отправка уведомлений выключена" });
-      await sendMail(to, m.subject, m.text, m.html, m.atts); const l = mailLog[0];
-      return l && !l.ok ? send(res, 400, { error: l.err }) : send(res, 200, { ok: true, to });
+      const er = await sendBatches(to, m.subject, m.text, m.html, m.atts);
+      return er ? send(res, 400, { error: er }) : send(res, 200, { ok: true, to });
     }
     // ---- маршруты (оптимизатор): общая таблица ставок и доступ к TEUSTAT ----
     if (p === "/api/routes" || p.startsWith("/api/routes/")) {
@@ -1089,7 +1095,7 @@ const server = http.createServer(async (req, res) => {
       if (b.dropOn !== undefined) n.dropOn = !!b.dropOn;
       if (b.dropRcpts !== undefined) { const list = (Array.isArray(b.dropRcpts) ? b.dropRcpts : String(b.dropRcpts).split(/[\s,;]+/)).map(x => String(x).trim()).filter(Boolean), bad = list.filter(x => !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x));
         if (bad.length) return send(res, 400, { error: "Неверный адрес: " + bad.slice(0, 3).join(", ") });
-        n.dropRcpts = [...new Set(list.map(x => x.toLowerCase()))].slice(0, 30); }
+        n.dropRcpts = [...new Set(list.map(x => x.toLowerCase()))].slice(0, 300); }
       for (const k of ["enabled", "evReady", "evAll", "evClosed", "evRemind", "evWeekly", "evCloseRpt", "evPlans"]) if (b[k] !== undefined) n[k] = !!b[k];
       mailCfg = n; writeJson(MAIL_F, mailCfg); return send(res, 200, { ok: true });
     }

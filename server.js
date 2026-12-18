@@ -232,11 +232,11 @@ function recordHistory(me, doc, before, after) {
 const mailLog = [];
 function b64(str) { return Buffer.from(String(str), "utf8").toString("base64"); }
 function addrOnly(a) { const m = String(a).match(/<([^>]+)>/); return (m ? m[1] : String(a)).trim(); }
-function smtpSend(cfg, rcpts, subject, text, html) {
+function smtpSend(cfg, rcpts, subject, text, html, atts) {
   return new Promise((resolve, reject) => {
     let sock, buf = "", lines = [], queue = [], waiter = null, finished = false;
     const fail = e => { if (finished) return; finished = true; clearTimeout(timer); try { sock && sock.destroy(); } catch (x) {} reject(e instanceof Error ? e : new Error(String(e))); };
-    const timer = setTimeout(() => fail(new Error("Таймаут: почтовый сервер не отвечает")), 25000);
+    const timer = setTimeout(() => fail(new Error("Таймаут: почтовый сервер не отвечает")), atts && atts.length ? 90000 : 25000);
     function onData(d) {
       buf += d; let i;
       while ((i = buf.indexOf("\n")) >= 0) {
@@ -269,11 +269,15 @@ function smtpSend(cfg, rcpts, subject, text, html) {
       for (const r of rcpts) await cmd("RCPT TO:<" + addrOnly(r) + ">", [250, 251]);
       await cmd("DATA", [354]);
       const hdr = ["From: " + from, "To: " + rcpts.join(", "), "Subject: =?UTF-8?B?" + b64(subject) + "?=", "Date: " + new Date().toUTCString(),
-        "Message-ID: <" + crypto.randomBytes(8).toString("hex") + "@evac.local>", "MIME-Version: 1.0"].concat(html ? ["Content-Type: multipart/alternative; boundary=\"evacB\""] : ["Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64"]).join("\r\n");
+        "Message-ID: <" + crypto.randomBytes(8).toString("hex") + "@evac.local>", "MIME-Version: 1.0"].concat(atts && atts.length ? ["Content-Type: multipart/mixed; boundary=\"evacM\""] : html ? ["Content-Type: multipart/alternative; boundary=\"evacB\""] : ["Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64"]).join("\r\n");
       const wrap = t => b64(t).replace(/.{1,76}/g, "$&\r\n");
-      const body = html
+      const altBody = html
         ? "--evacB\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" + wrap(text) + "--evacB\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" + wrap(html) + "--evacB--\r\n"
         : wrap(text);
+      const body = atts && atts.length
+        ? "--evacM\r\nContent-Type: multipart/alternative; boundary=\"evacB\"\r\n\r\n" + (html ? altBody : "--evacB\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" + wrap(text) + "--evacB--\r\n") +
+          atts.map(a => "--evacM\r\nContent-Type: " + a.type + "; name=\"" + a.name + "\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"" + a.name + "\"\r\n\r\n" + String(a.data).replace(/.{1,76}/g, "$&\r\n")).join("") + "--evacM--\r\n"
+        : altBody;
       sock.write(hdr + "\r\n\r\n" + body + ".\r\n");
       const d = await read(); if (d.code !== 250) throw new Error("Почтовый сервер не принял письмо: " + d.text.slice(0, 200));
       try { sock.write("QUIT\r\n"); } catch (x) {}
@@ -291,12 +295,12 @@ function mailErrText(e) {
   return m;
 }
 let mailChain = Promise.resolve();
-function sendMail(rcpts, subject, text, html) {
+function sendMail(rcpts, subject, text, html, atts) {
   { const seen = new Set(); rcpts = rcpts.filter(Boolean).filter(a => { const k = addrOnly(a).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); }
   if (!mailCfg.enabled || !mailCfg.host || !rcpts.length) return mailChain;
   const full = (mailCfg.siteUrl ? text + "\n\n" + mailCfg.siteUrl : text);
   const fullHtml = html ? (mailCfg.siteUrl ? html + '<p style="font:13px Arial;color:#667"><a href="' + escH(mailCfg.siteUrl) + '">' + escH(mailCfg.siteUrl) + "</a></p>" : html) : null;
-  mailChain = mailChain.then(() => smtpSend(mailCfg, rcpts, "[Эвакуация КТК] " + subject, full, fullHtml)
+  mailChain = mailChain.then(() => smtpSend(mailCfg, rcpts, "[Эвакуация КТК] " + subject, full, fullHtml, atts)
     .then(() => { mailLog.unshift({ t: Date.now(), to: rcpts.join(", "), s: subject, ok: true }); })
     .catch(e => { mailLog.unshift({ t: Date.now(), to: rcpts.join(", "), s: subject, ok: false, err: mailErrText(e) }); }))
     .then(() => { mailLog.length = Math.min(mailLog.length, 30); });
@@ -738,15 +742,18 @@ const server = http.createServer(async (req, res) => {
     // ---- рассылка тепловой карты дроп-офф на адреса из админки ----
     if (p === "/api/drops/mail" && req.method === "POST") {
       if (!["admin", "expl"].includes(me.dept)) return send(res, 403, { error: "Рассылку может отправить отдел эксплуатации или администратор" });
-      const b = await readBody(req, 900000), html = String(b.html || ""), subject = String(b.subject || "Дроп-офф: ставки обновлены").slice(0, 150);
+      const b = await readBody(req, 14000000), html = String(b.html || ""), subject = String(b.subject || "Дроп-офф: ставки обновлены").slice(0, 150);
       if (html.length < 200) return send(res, 400, { error: "Пустое письмо" });
-      const mail = { t: Date.now(), subject, html, text: String(b.text || "Тепловая карта ставок дроп-офф.").slice(0, 2000) };
+      const OKT = { xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pdf: "application/pdf" }; let tot = 0;
+      const atts = (Array.isArray(b.atts) ? b.atts : []).slice(0, 4).map(a => { const ext = String((a && a.name) || "").split(".").pop().toLowerCase(), data = String((a && a.data) || "").replace(/[^A-Za-z0-9+/=]/g, ""); tot += data.length; return OKT[ext] && data.length > 100 ? { name: ("dropoff-heatmap-" + mskToday() + "." + ext), type: OKT[ext], data } : null; }).filter(Boolean);
+      if (tot > 11000000) return send(res, 400, { error: "Вложения слишком большие" });
+      const mail = { t: Date.now(), subject, html, text: String(b.text || "Тепловая карта ставок дроп-офф.").slice(0, 2000), atts };
       try { fs.writeFileSync(DROPMAIL_F, JSON.stringify(mail)); } catch (e) {}
       const to = mailCfg.dropRcpts || [];
       if (!b.manual && !mailCfg.dropOn) return send(res, 200, { skipped: "Рассылка дроп-офф выключена в админке" });
       if (!to.length) return send(res, 200, { skipped: "Адреса для рассылки не заданы: Админ → Почта → «Рассылка дроп-офф»" });
       if (!mailCfg.enabled || !mailCfg.host) return send(res, 200, { skipped: "Почта не настроена или отправка уведомлений выключена (Админ → Почта)" });
-      await sendMail(to, subject, mail.text, html); const l = mailLog[0];
+      await sendMail(to, subject, mail.text, html, atts); const l = mailLog[0];
       if (l && !l.ok) return send(res, 400, { error: l.err });
       addLogText(me, "Рассылка дроп-офф отправлена: " + to.join(", ")); return send(res, 200, { ok: true, sent: to });
     }
@@ -755,7 +762,7 @@ const server = http.createServer(async (req, res) => {
       const m = readJson(DROPMAIL_F, null); if (!m) return send(res, 400, { error: "Рассылка ещё не формировалась: загрузите ставки или нажмите «Отправить рассылку» на листе «Дроп-офф»." });
       const to = mailCfg.dropRcpts || []; if (!to.length) return send(res, 400, { error: "Сначала укажите адреса и нажмите «Сохранить»" });
       if (!mailCfg.enabled || !mailCfg.host) return send(res, 400, { error: "Почта не настроена или отправка уведомлений выключена" });
-      await sendMail(to, m.subject, m.text, m.html); const l = mailLog[0];
+      await sendMail(to, m.subject, m.text, m.html, m.atts); const l = mailLog[0];
       return l && !l.ok ? send(res, 400, { error: l.err }) : send(res, 200, { ok: true, to });
     }
     // ---- маршруты (оптимизатор): общая таблица ставок и доступ к TEUSTAT ----

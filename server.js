@@ -515,7 +515,7 @@ function stRecon(b) {
   const ours = new Map();
   for (let ym = ym0; ym <= to.slice(0, 7); ym = stNextYm(ym)) {
     const mf = readJson(stMF(ym), null); if (!mf) { missingMonths.push(ym); continue; }
-    for (const r of mf.rows || []) { if ((al[r.t] || r.t) !== term.id) continue; const k = String(r.c).toUpperCase() + "|" + r.s + "|" + r.i; if (!ours.has(k)) ours.set(k, r); }
+    for (const r of mf.rows || []) { if ((al[r.t] || r.t) !== term.id) continue; const k = String(r.c).toUpperCase() + "|" + r.s + "|" + r.i; ours.set(k, r); }
   }
   const byCtn = new Map(); for (const r of ours.values()) { const k = String(r.c).toUpperCase(); (byCtn.get(k) || byCtn.set(k, []).get(k)).push(r); }
   const calc = (size, inS, outS, xfer) => {
@@ -536,7 +536,7 @@ function stRecon(b) {
     const i = String(it.inD || ""), o = String(it.outD || ""); if (i && (!e.inD || i < e.inD)) e.inD = i; if (o && (!e.outD || o > e.outD)) e.outD = o;
     e.st += num(it.st); e.ops += num(it.ops); e.other += num(it.other); e.repair += num(it.repair); reg.set(c, e);
   }
-  const rows = [], sum = { billed: 0, expected: 0, over: 0, under: 0, repairSkipped: 0 }, cnt = { ok: 0, over: 0, under: 0, dates: 0, noours: 0, notbilled: 0, noprice: 0 };
+  const rows = [], sum = { billed: 0, expected: 0, over: 0, under: 0, repairSkipped: 0 }, art = { bSt: 0, bOps: 0, bOth: 0, eSt: 0, ePrr: 0, eMon: 0 }, cnt = { ok: 0, over: 0, under: 0, dates: 0, noours: 0, notbilled: 0, noprice: 0 };
   for (const e of reg.values()) {
     const billed = stR2(e.st + e.ops + e.other); sum.repairSkipped += e.repair;
     const mine = byCtn.get(e.c) || [], o = mine.length ? mine.slice().sort((a, b) => String(a.i).localeCompare(String(b.i)))[0] : null;
@@ -550,9 +550,9 @@ function stRecon(b) {
     else {
       const diff = stR2(billed - base.tot);
       if (!o) { status = "noours"; note = "Нашего контейнера нет в данных «Хранения» за период" + (missingMonths.length ? " (данные за " + missingMonths.join(", ") + " не загружены)" : ""); }
-      if (Math.abs(diff) > tol) { status = diff > 0 ? "over" : "under"; note = (o ? "" : "Посчитано по датам реестра и нашему тарифу. ") + "Платных суток " + base.paid + ", операций " + base.ops; if (expReg && o && Math.abs(stR2(billed - expReg.tot)) <= tol) note = "Реестр сходится с нашим тарифом по датам терминала: расхождение из-за дат (у нас " + o.i + " — " + (o.o || "на терминале") + ")"; }
+      if (Math.abs(diff) > tol) { status = diff > 0 ? "over" : "under"; note = (o ? "" : "Посчитано по датам реестра и нашему тарифу. ") + "Платных суток " + base.paid + ", операций ПРР " + base.ops + ". Хранение: выставлено " + stR2(e.st) + ", по тарифу " + base.st + "; ПРР: " + stR2(e.ops) + " / " + base.prr + "; прочее: " + stR2(e.other) + " / " + base.mon + "."; if (expReg && o && Math.abs(stR2(billed - expReg.tot)) <= tol) note = "Реестр сходится с нашим тарифом по датам терминала: расхождение из-за дат (у нас " + o.i + " — " + (o.o || "на терминале") + ")"; }
       else if (dd) { status = "dates"; note = "Сумма сходится, но даты разные: у нас " + o.i + " — " + (o.o || "на терминале") + ", в реестре " + e.inD + " — " + (e.outD || "на терминале"); }
-      sum.billed += billed; sum.expected += base.tot; if (diff > tol) sum.over += diff; else if (diff < -tol) sum.under += -diff;
+      sum.billed += billed; sum.expected += base.tot; art.bSt += e.st; art.bOps += e.ops; art.bOth += e.other; art.eSt += base.st; art.ePrr += base.prr; art.eMon += base.mon; if (diff > tol) sum.over += diff; else if (diff < -tol) sum.under += -diff;
     }
     cnt[status]++;
     rows.push({ c: e.c, size, n: e.n, billed, st: stR2(e.st), ops: stR2(e.ops), other: stR2(e.other), repair: stR2(e.repair), regIn: e.inD, regOut: e.outD, ourIn: o ? o.i : "", ourOut: o ? (o.o || "") : "", exp: base ? base.tot : null, expSt: base ? base.st : null, expOps: base ? base.prr : null, expMon: base ? base.mon : null, days: base ? base.days : null, paid: base ? base.paid : null, diff: base ? stR2(billed - base.tot) : null, status, note });
@@ -566,7 +566,7 @@ function stRecon(b) {
   if (to.slice(0, 7) !== ym0) warnings.push("Период охватывает два месяца: тариф взят на " + ym0 + ".");
   if (missingMonths.length) warnings.push("Нет данных «Хранения» за: " + missingMonths.join(", ") + ". Загрузите их, чтобы сверить с нашими датами.");
   rows.sort((a, b) => Math.abs(b.diff || 0) - Math.abs(a.diff || 0));
-  return { ok: true, term: { id: term.id, name: term.name, city: term.city }, from, to, tol, tariff: { from: rt.from, t20: rt.t20, t40: rt.t40 }, sum: { billed: stR2(sum.billed), expected: stR2(sum.expected), over: stR2(sum.over), under: stR2(sum.under), diff: stR2(sum.billed - sum.expected), repairSkipped: stR2(sum.repairSkipped), notBilled: nbSum }, cnt, rows, notBilled: nb.slice(0, 500), warnings, missingMonths, regCount: reg.size, ourCount: byCtn.size };
+  return { ok: true, term: { id: term.id, name: term.name, city: term.city }, from, to, tol, tariff: { from: rt.from, t20: rt.t20, t40: rt.t40 }, art: Object.fromEntries(Object.entries(art).map(([k, v]) => [k, stR2(v)])), sum: { billed: stR2(sum.billed), expected: stR2(sum.expected), over: stR2(sum.over), under: stR2(sum.under), diff: stR2(sum.billed - sum.expected), repairSkipped: stR2(sum.repairSkipped), notBilled: nbSum }, cnt, rows, notBilled: nb.slice(0, 500), warnings, missingMonths, regCount: reg.size, ourCount: byCtn.size };
 }
 function stNextYm(ym) { const y = +ym.slice(0, 4), m = +ym.slice(5, 7); return m === 12 ? (y + 1) + "-01" : y + "-" + String(m + 1).padStart(2, "0"); }
 function stNorm(s) { return String(s || "").trim().toLowerCase().replace(/\s+/g, " "); }

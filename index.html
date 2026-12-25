@@ -167,6 +167,8 @@
   .dept-kpi-bar { position:absolute; top:0; left:0; right:0; height:4px; }
   .dept-kpi-label { font-size:12px; color:var(--muted); margin-top:7px; margin-bottom:5px; font-weight:600; }
   .dept-kpi-value { font-weight:800; font-size:25px; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+  .pf { font-size:10.5px; font-weight:400; color:var(--muted); line-height:1.25; white-space:nowrap; font-family:'IBM Plex Mono',monospace; }
+  .pf-sw { font-size:12px; color:var(--muted); cursor:pointer; user-select:none; }
   .dept-kpi-sub { font-size:11px; color:var(--muted); margin-top:3px; font-family:'IBM Plex Mono',monospace; }
   .contrib-bar { position:relative; height:22px; background:#E4EAF0; border-radius:3px; box-shadow:inset 0 1px 2px rgba(14,27,36,.08); }
   .contrib-seg { position:absolute; top:0; bottom:0; }
@@ -1278,11 +1280,6 @@ function setImpFactWeek(locId, w, sizeKey, value, kind){
 function setStockNow(locId, sizeKey, value){
   const i = state.inputs[locId]; i["stockNow"+sizeKey] = Math.max(0, Number(value)||0); i.stockNowTs = Date.now(); saveAndRender();
 }
-function applyStockNow(){
-  if (!confirm("Подставить актуальный сток в расчёт? Поля «Сток 20'/40'» на вводе данных будут заменены по всем локациям, где актуальный сток внесён.")) return;
-  LOCATIONS.forEach(l=>{ const i = state.inputs[l.id]; if (i.stockNowTs) { i.resource20 = i.stockNow20||0; i.resource40 = i.stockNow40||0; } });
-  saveAndRender();
-}
 function snowHtml(){
   const rows = LOCATIONS.map(l=>{
     const i = state.inputs[l.id], ts = i.stockNowTs ? new Date(i.stockNowTs) : null;
@@ -1295,9 +1292,9 @@ function snowHtml(){
       '<td class="muted" style="font-size:12px">'+(ts ? ts.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"})+" "+ts.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}) : "—")+'</td></tr>';
   }).join("");
   return '<div class="panel"><p class="panel-title">Актуальный сток</p>'+
-    expl('фактический сток на локациях на сегодня, его вносит Эксплуатация.','Это отдельное поле: расчёт распределения оно не меняет. Рядом показана разница с «Стоком» из расчёта (плюс — на месте больше, чем учтено). Дата проставляется сама при внесении. Если нужно, кнопка внизу подставляет актуальный сток в расчёт.')+
+    expl('фактический сток на локациях на сегодня, его вносит Эксплуатация.','Это отдельное поле: расчёт распределения оно не меняет. Рядом показана разница с «Стоком» из расчёта (плюс — на месте больше, чем учтено). Дата проставляется сама при внесении.')+
     '<div style="overflow-x:auto"><table><thead><tr><th>Локация</th><th>Сток 20\', шт</th><th>Сток 40\', шт</th><th>Разница с расчётом</th><th>Обновлено</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<div style="margin-top:10px"><button class="btn" onclick="applyStockNow()">Подставить актуальный сток в расчёт</button></div></div>';
+    '</div>';
 }
 window.__iw = window.__iw || { open:false };
 function iwToggle(){ window.__iw.open = !window.__iw.open; render(); }
@@ -2264,13 +2261,16 @@ function renderDashboardTab(ctx){
     '<div class="dept-kpi-row" style="grid-template-columns:repeat(2,1fr)">'+evacCard("20-футовые", sm.c20)+evacCard("40-футовые", sm.c40)+'</div></div>';
 
   // ---- (6) матрица: локации × департамент × футовость ----
-  const mHead1 = '<tr><th rowspan="2">Локация</th>'+DIRECTIONS.map(d=>'<th colspan="2" style="text-align:center;border-bottom:1px solid var(--border)"><span class="dot" style="background:'+d.color+';margin-right:5px"></span>'+d.label+'</th>').join("")+'<th rowspan="2" style="text-align:center">Итого</th></tr>';
+  const showNumH = window.__dnum!==false;
+  const mHead1 = '<tr><th rowspan="2">Локация</th>'+DIRECTIONS.map(d=>'<th colspan="2" style="text-align:center;border-bottom:1px solid var(--border)"><span class="dot" style="background:'+d.color+';margin-right:5px"></span>'+d.label+(showNumH?'<div class="pf" style="font-weight:600;color:var(--ink)">'+fmt(t.factByDir[d.key])+' / '+fmt(t.planByDir[d.key])+' · '+(t.planByDir[d.key]>0?Math.round(t.factByDir[d.key]/t.planByDir[d.key]*100)+"%":"—")+'</div>':'')+'</th>').join("")+'<th rowspan="2" style="text-align:center">Итого</th></tr>';
   const mHead2 = '<tr>'+DIRECTIONS.map(()=>'<th style="text-align:center">20\'</th><th style="text-align:center">40\'</th>').join("")+'</tr>';
   const colTot = {}; DIRECTIONS.forEach(d=>{ colTot[d.key]={c20:{p:0,f:0},c40:{p:0,f:0}}; });
   let allP=0, allF=0;
+  const showNum = window.__dnum!==false;
+  const pf = (f,p)=> showNum ? '<div class="pf">'+fmt(f)+' / '+fmt(p)+'</div>' : '';
   const cell = (f,p)=>{
     const r = p>0 ? f/p : null;
-    return '<td class="num-cell" style="text-align:center;'+heatStyle(r)+'" title="факт '+fmt(f)+' из плана '+fmt(p)+'">'+(r===null?"—":Math.round(r*100)+"%")+'</td>';
+    return '<td class="num-cell" style="text-align:center;'+heatStyle(r)+'" title="факт '+fmt(f)+' из плана '+fmt(p)+'">'+(r===null?"—":Math.round(r*100)+"%")+(p>0||f>0 ? pf(f,p) : '')+'</td>';
   };
   let mRows = LOCATIONS.map(l=>{
     let rowP=0,rowF=0;
@@ -2283,7 +2283,8 @@ function renderDashboardTab(ctx){
     return '<tr><td class="loc-name">'+l.name+'</td>'+cells+cell(rowF,rowP)+'</tr>';
   }).join("");
   mRows += '<tr class="total-row"><td>Итого</td>'+DIRECTIONS.map(d=>["c20","c40"].map(sz=>cell(colTot[d.key][sz].f,colTot[d.key][sz].p)).join("")).join("")+cell(allF,allP)+'</tr>';
-  const matrixPanel = '<div class="panel"><p class="panel-title">Выполнение плана: локации × департаменты × футовость</p>'+
+  const matrixPanel = '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><p class="panel-title" style="margin-bottom:6px">Выполнение плана: локации × департаменты × футовость</p>'+
+    '<span class="pf-sw" onclick="window.__dnum=(window.__dnum===false);render()" title="Показать или скрыть мелкие цифры «факт / план» в таблицах дашборда">'+(window.__dnum===false?'☐':'☑')+' цифры факт / план</span></div>'+
     expl('процент выполнения плана в разрезе «локация × департамент × 20\'/40\'» — показывает, где именно не вывезли.',
           'красный — ниже 50%, жёлтый — 50–80%, зелёный — от 80%, «—» — плана не было. Справа — итог по локации, внизу — по департаменту. Наведите на клетку — факт и план в штуках.')+
     '<table><thead>'+mHead1+mHead2+'</thead><tbody>'+mRows+'</tbody></table></div>';
@@ -2338,7 +2339,7 @@ function renderDashboardTab(ctx){
     let st = "";
     if (kind==="sur" && r!==null) st = r>=1 ? "color:var(--ok);font-weight:700" : "color:var(--danger);font-weight:700";
     if (kind==="exec") st = heatStyle(r)+";font-weight:700";
-    return '<td class="num-cell" style="text-align:center;'+st+'" title="'+tip+'">'+(r===null?"—":Math.round(r*100)+"%")+'</td>';
+    return '<td class="num-cell" style="text-align:center;'+st+'" title="'+tip+'">'+(r===null?"—":Math.round(r*100)+"%")+(showNum&&(den>0||num>0)?'<div class="pf">'+fmt(num)+' / '+fmt(den)+'</div>':'')+'</td>';
   };
   const rowCells = (v)=> ["c20","c40"].map(sz=>pc(v[sz].set, v[sz].res, "stock", "поставлено "+fmt(v[sz].set)+" из стока "+fmt(v[sz].res))).join("")+
                          ["c20","c40"].map(sz=>pc(v[sz].fact, v[sz].sur, "sur", "вывезено "+fmt(v[sz].fact)+" из излишка "+fmt(v[sz].sur)+" · осталось сверх нормы "+fmt(Math.max(0,v[sz].sur-v[sz].fact)))).join("")+
@@ -3232,7 +3233,29 @@ function renderArchiveTab(){
       '</div>'+detail+'</div>';
   }).join("");
 
-  return '<p class="panel-title" style="font-size:16px;margin:0 0 6px">Итоги года</p>'+expl('сводка за все месяцы: план и факт, сток, эвакуация излишка, департаменты и поезда.','каждая точка или столбец — один месяц. Звёздочка * — текущий месяц: он ещё не закрыт, факт по нему неполный. Наведите на точку или столбец — точное значение.')+ overviewHtml +
+  // ---- выполнение по году: департаменты и общий процент (закрытые месяцы) ----
+  const archYears = [...new Set(months.map(m=>m.year))].sort((a,b)=>b-a);
+  const ay = archYears.includes(window.__archYear) ? window.__archYear : archYears[0];
+  const yM = months.filter(m=>m.year===ay), closedM = yM.filter(m=>!m.current);
+  const sumD = key=> closedM.reduce((a,m)=>({p:a.p+(m.t.planByDir[key]||0), f:a.f+(m.t.factByDir[key]||0)}),{p:0,f:0});
+  const yAll = closedM.reduce((a,m)=>({p:a.p+m.t.totalPlan, f:a.f+m.t.totalFact}),{p:0,f:0});
+  const yRail = closedM.reduce((a,m)=>m.rPlan>0?({p:a.p+m.rPlan, f:a.f+(m.rFact||0)}):a,{p:0,f:0});
+  const yp = (f,p)=> p>0 ? Math.round(f/p*100)+'%' : '—';
+  const ycls = (f,p)=> p>0 ? (f>=p ? 'var(--ok)' : 'var(--danger)') : 'var(--ink)';
+  const yCard = (label, color, f, p)=>'<div class="dept-kpi"><div class="dept-kpi-bar" style="background:'+color+'"></div><div class="dept-kpi-label">'+label+'</div>'+
+    '<div class="dept-kpi-value" style="color:'+ycls(f,p)+'">'+yp(f,p)+'</div><div class="dept-kpi-sub">'+fmt(f)+' из '+fmt(p)+' шт</div></div>';
+  const yCell = (f,p,cur)=>{ if (cur && f===0) return '<td class="num-cell" style="text-align:center;color:var(--muted)" title="факт ещё не внесён">—<div class="pf">план '+fmt(p)+'</div></td>'; const r = p>0 ? f/p : null; return '<td class="num-cell" style="text-align:center;'+(cur?'opacity:.55;':'')+heatStyle(r)+'" title="факт '+fmt(f)+' из плана '+fmt(p)+'">'+(r===null?'—':Math.round(r*100)+'%')+((p>0||f>0)?'<div class="pf">'+fmt(f)+' / '+fmt(p)+'</div>':'')+'</td>'; };
+  const yRows = yM.map(m=>'<tr><td class="loc-name">'+m.label+(m.current?' *':'')+'</td>'+DIRECTIONS.map(d=>yCell(m.t.factByDir[d.key]||0,m.t.planByDir[d.key]||0,m.current)).join('')+yCell(m.t.totalFact,m.t.totalPlan,m.current)+(m.rPlan>0 ? yCell(m.rFact||0,m.rPlan,m.current).replace('<td class="num-cell" style="','<td class="num-cell" style="border-left:2px solid var(--border);') : '<td class="num-cell" style="text-align:center;border-left:2px solid var(--border);color:var(--muted)">—</td>')+'</tr>').join('')+
+    '<tr class="total-row"><td>Итого за год</td>'+DIRECTIONS.map(d=>{ const s=sumD(d.key); return yCell(s.f,s.p,false); }).join('')+yCell(yAll.f,yAll.p,false)+(yRail.p>0 ? yCell(yRail.f,yRail.p,false).replace('<td class="num-cell" style="','<td class="num-cell" style="border-left:2px solid var(--border);') : '<td class="num-cell" style="text-align:center;border-left:2px solid var(--border);color:var(--muted)">—</td>')+'</tr>';
+  const yearPanel = '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><p class="panel-title" style="margin-bottom:6px">Выполнение за '+ay+' год по департаментам</p>'+
+    (archYears.length>1 ? '<span class="pf-sw">год: <select class="fld fld-sm" style="width:auto" onchange="window.__archYear=Number(this.value);render()">'+archYears.map(y=>'<option value="'+y+'"'+(y===ay?' selected':'')+'>'+y+'</option>').join('')+'</select></span>' : '')+'</div>'+
+    expl('сколько процентов плана выполнил каждый департамент в каждом месяце года, и итог за год. Затем — общий процент выполнения по всем трём департаментам и отдельно выполнение ЖД (поезда НЗ: отправлено из запланированного); ЖД в общий процент трёх департаментов не входит.',
+         'в итог года входят только закрытые месяцы; текущий месяц (со звёздочкой) показан бледно и в итог не входит. Под процентом мелко — «факт / план» в штуках. Цвет: зелёный — от 100%, светло-зелёный — от 80%, жёлтый — 50–80%, красный — ниже 50%.')+
+    (closedM.length ? '<div class="dept-kpi-row" style="grid-template-columns:repeat(5,1fr);margin-bottom:14px">'+DIRECTIONS.map(d=>{ const s=sumD(d.key); return yCard(d.label,d.color,s.f,s.p); }).join('')+yCard('Все 3 департамента','var(--brand)',yAll.f,yAll.p)+yCard('ЖД (поезда НЗ)','#6B7B8C',yRail.f,yRail.p)+'</div>'
+      : '<p class="muted" style="font-size:12.5px;margin:0 0 12px">В '+ay+' году пока нет закрытых месяцев — итог года появится после закрытия первого.</p>')+
+    '<div style="overflow-x:auto"><table><thead><tr><th>Месяц</th>'+DIRECTIONS.map(d=>'<th style="text-align:center"><span class="dot" style="background:'+d.color+';margin-right:5px"></span>'+d.label+'</th>').join('')+'<th style="text-align:center">Все 3 департамента</th><th style="text-align:center;border-left:2px solid var(--border)">ЖД (поезда НЗ)</th></tr></thead><tbody>'+yRows+'</tbody></table></div></div>';
+
+  return yearPanel+'<p class="panel-title" style="font-size:16px;margin:0 0 6px">Итоги года</p>'+expl('сводка за все месяцы: план и факт, сток, эвакуация излишка, департаменты и поезда.','каждая точка или столбец — один месяц. Звёздочка * — текущий месяц: он ещё не закрыт, факт по нему неполный. Наведите на точку или столбец — точное значение.')+ overviewHtml +
     '<div class="panel"><p class="panel-title">Архив по месяцам</p>'+expl('все закрытые месяцы; в строке — итоговый план, факт и процент выполнения за месяц.','нажмите на месяц — откроется его полный дашборд. Кнопка «Редактировать» внутри позволяет исправить цифры месяца, текущий месяц при этом не меняется.')+''+
     rows+'</div>';
 }
@@ -3802,7 +3825,7 @@ function areaOfKey(k){
   if (/^aedit/.test(k)) return "archive";
   return null;
 }
-const BTN_AREAS = { toggleRouteLimit:"routes_plan", toggleCapacityDept:"trainsCfg", applyComputedNorm:"inputs_other", applyStockNow:"stock_now", closeMonth:"meta", toggleArchiveEdit:"archive" };
+const BTN_AREAS = { toggleRouteLimit:"routes_plan", toggleCapacityDept:"trainsCfg", applyComputedNorm:"inputs_other", closeMonth:"meta", toggleArchiveEdit:"archive" };
 // почему поле закрыто: нет права или истёк срок (показывается в подсказке)
 function denyReason(a){
   try {
